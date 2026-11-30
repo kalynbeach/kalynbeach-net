@@ -13,7 +13,7 @@ The Sound page shows the music player card in the main column and the Playlist i
 ## How to get to it (user POV)
 
 - Choose `Sound` in the sidebar, or open `/sound`.
-- Choose a track in the `LIBRARY` region of the rail.
+- Choose a track in the `Playlist` region of the rail.
 - After playback starts, choose `About` and use the mini player in the rail.
 
 ## Driving it with verify browser
@@ -23,14 +23,14 @@ Preconditions:
 - Baseline state from the [index](./README.md), in either mode.
 - The player is idle on `preview_tone_a`, so open `/sound` in a fresh session or after `verify stop` and `verify launch`.
 
-- **Open Sound.** Run `verify browser open "$VERIFY_URL/sound"` and `verify browser wait --text "preview_tone_b"`. The `Music player` region shows `preview_tone_a`, `01 / 02`, `00:00`, and buttons `Previous track`, `Play`, `Next track`. The `LIBRARY` region lists buttons `preview_tone_a 00:08` and `preview_tone_b 00:08`.
+- **Open Sound.** Run `verify browser open "$VERIFY_URL/sound"` and `verify browser wait --text "preview_tone_b"`. The `Music player` region shows `preview_tone_a`, `01 / 02`, `00:00`, and buttons `Previous track`, `Play`, `Next track`. The `Playlist` region lists buttons `preview_tone_a 00:08` and `preview_tone_b 00:08`.
 - **Play.** Run `verify browser find role button click --name "Play"`, then `verify browser wait 1500`. The button is now `Pause` and the slider `Seek` reads 1 or more.
 - **Pause.** Run `verify browser find role button click --name "Pause"`. The button is `Play` again and `Seek` stops moving across two snapshots.
 - **Skip.** Run `verify browser find role button click --name "Next track"`. The card reads `preview_tone_b` and `02 / 02`, and `Next track` is disabled. Run `verify browser find role button click --name "Previous track"`. The card reads `preview_tone_a` and `01 / 02`.
 - **Playlist.** Run `verify browser find role button click --name "preview_tone_b 00:08"`. The card reads `preview_tone_b` and `02 / 02`, and the button is `Pause`, because choosing a track plays it.
-- **Seek.** Choose `Pause`, then `Previous track`, which restarts the current track at `00:00`. Run `verify browser focus 'input[aria-label="Seek"]'` and `verify browser press ArrowRight`. `verify browser get attr 'input[aria-label="Seek"]' aria-valuetext` returns `0:05 of 0:08`, and the card shows `00:05` and `-00:03`. Read the value at once, since `Previous track` can resume playback.
+- **Seek.** Choose `Pause`, then `Previous track`, which restarts the current track at `00:00`. Run `verify browser focus 'input[aria-label="Seek"]'` and `verify browser press ArrowRight`. `verify browser get attr 'input[aria-label="Seek"]' aria-valuetext` returns `0:05 of 0:08`, and the card shows `00:05` and `−00:03`. Read the value at once, since `Previous track` can resume playback.
 - **Follow.** Reopen `$VERIFY_URL/sound`, choose `Play`, run `verify browser wait 1200`, choose `Pause`, and run `verify browser find role link click --name "About"` and `verify browser wait --url "**/about"`. The `Player and controls` region holds a `Music player` region with `Open player`, `Previous track`, `Play`, `Next track`, and `Seek` at the paused second.
-- **Return.** Run `verify browser wait 1500`, then `verify browser find role button click --name "Open player"` and `verify browser wait --url "**/sound"`. The card shows the same track and second.
+- **Return.** Run `verify browser wait 1500`, then `verify browser find role link click --name "Open player"` and `verify browser wait --url "**/sound"`. The card shows the same track and second.
 - **Proof.** Save `verify browser snapshot -s main` and `verify browser screenshot` to `$VERIFY_EVIDENCE/sound-player/` before and after each action you claim, and the rail snapshot (`snapshot -s aside`) for `player-follow`.
 
 ## Gotchas

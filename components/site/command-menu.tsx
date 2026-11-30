@@ -17,14 +17,23 @@ import {
 const sections = ["Pages", "Admin"] as const;
 
 export function CommandMenu() {
-  const [open, setOpen] = useState(false);
+  const [{ open, session }, setPalette] = useState({ open: false, session: 0 });
   const router = useRouter();
+
+  const setOpen = (next: boolean) =>
+    setPalette((current) => ({
+      open: next,
+      session: next && !current.open ? current.session + 1 : current.session,
+    }));
 
   useEffect(() => {
     const toggle = (event: KeyboardEvent) => {
       if (event.key === "k" && (event.metaKey || event.ctrlKey)) {
         event.preventDefault();
-        setOpen((open) => !open);
+        setPalette((current) => ({
+          open: !current.open,
+          session: current.open ? current.session : current.session + 1,
+        }));
       }
     };
     document.addEventListener("keydown", toggle);
@@ -34,6 +43,7 @@ export function CommandMenu() {
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <Palette
+        key={session}
         onPick={(href) => {
           setOpen(false);
           router.push(href);
@@ -44,9 +54,25 @@ export function CommandMenu() {
   );
 }
 
+function rankSection(
+  items: readonly (typeof commandItems)[number][],
+  query: string
+) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return items;
+  // ui-sdk keeps composed items in source order, so a gapped match like
+  // "Software / kkb-audio" would outrank "Sound" for "sou". Lift contiguous
+  // matches ahead of gapped ones while keeping source order within each tier.
+  return [...items].sort(
+    (a, b) =>
+      Number(b.label.toLowerCase().includes(needle)) -
+      Number(a.label.toLowerCase().includes(needle))
+  );
+}
+
 /**
- * The search field and its results. The dialog unmounts its closed content,
- * so the query clears each time the palette opens.
+ * The search field and its results. Keyed by each open, so reopening mid-exit
+ * clears the query without flashing the full list while the dialog fades out.
  */
 function Palette({
   onPick,
@@ -78,17 +104,14 @@ function Palette({
         {sections.map((section) => (
           <CommandGroup key={section}>
             <CommandGroupLabel>{section}</CommandGroupLabel>
-            {commandItems
-              .filter((item) => item.section === section)
-              .map((item) => (
-                <CommandItem
-                  key={item.href}
-                  value={item.href}
-                  label={item.label}
-                >
-                  {item.label}
-                </CommandItem>
-              ))}
+            {rankSection(
+              commandItems.filter((item) => item.section === section),
+              query
+            ).map((item) => (
+              <CommandItem key={item.href} value={item.href} label={item.label}>
+                {item.label}
+              </CommandItem>
+            ))}
           </CommandGroup>
         ))}
       </CommandList>

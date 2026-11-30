@@ -142,7 +142,6 @@ export default function MeshSVGExporter() {
     setTimeout(() => captureMethodRef.current?.(), 100);
   }
 
-  // Kevelle's RadioGroup reports a plain string, or null with no choice.
   function handleMeshTypeChange(value: string | null) {
     const next = MESH_TYPES.find((type) => type === value);
     if (!next) return;

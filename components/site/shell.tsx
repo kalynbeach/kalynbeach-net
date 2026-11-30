@@ -388,9 +388,9 @@ function Sections({
               <div
                 data-slot="rail-library"
                 // The block's Playlist header is a 52 row that centers its
-                // title, so the title's cap top sits about 22 below the row's
+                // title, so the title's cap top sits about 21 below the row's
                 // top. This lifts it onto the top line.
-                className="-mt-5.5"
+                className="-mt-5.25"
               >
                 {playerReady ? <WavePlayerPlaylist /> : <PlaylistSkeleton />}
               </div>
