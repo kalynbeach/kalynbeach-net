@@ -21,7 +21,6 @@ To change one of these files, change it in kkb. After the kkb change merges, rei
 
 1. Run `bunx shadcn add @kkb/kevelle/<name> --overwrite` for each changed registry item.
 2. Run `bun run format`.
-3. Set `cn` back to `^0.5.0` in `package.json` and restore `bun.lock`. The registry writes an older `cn`.
 
 Comments in these files cite kkb paths such as `tools/aura.ts`. Those paths exist in kkb, so leave the comments as they are. The site's own tokens and styles go in `app/globals.css`.
 
