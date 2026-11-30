@@ -59,7 +59,7 @@ export function DashboardFrame({ account }: { account: ReactNode }) {
           spacing={0}
           className="desktop:-my-3"
           value={[workspace]}
-          // Pressing the active item sends no value, and the workspace stays.
+          deselectable={false}
           onValueChange={(values) => {
             const next = WORKSPACES.find(([value]) => value === values[0]);
 

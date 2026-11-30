@@ -16,7 +16,10 @@
  * picking Tones does, so a visit's resume that answers later can't undo
  * it. Without it, the source control stays. The panel fits a 320 px column
  * with no sideways scroll, and its targets grow to 44 px under a coarse
- * pointer. Its first child is always Presets.
+ * pointer. Its first child is always Presets. The Form picker sits in the
+ * Forms section it tunes, and with onFormChange it also picks the form the
+ * page shows. A section's name is a 16 px title, underlined while the section
+ * is open as it is on hover.
  *
  * WaveformResetAllButton and WaveformRandomizeButton sit outside the panel,
  * in the page's own toolbar, since a page may keep the panel in a sheet
@@ -91,7 +94,7 @@ import { useWaveformConfig } from "./waveform";
 export type WaveformPanelProps = {
   /** The form whose settings the Forms section shows. Without it the panel keeps its own, starting at "stage". */
   readonly form?: Form;
-  /** Called when the Forms section picks a form, so a page can show it. */
+  /** Called when the Form picker in the Forms section picks a form, so a page can show it. */
   readonly onFormChange?: (form: Form) => void;
   /** The host's useWaveformInput(), whose picker the Source section shows in place of the source control. */
   readonly input?: WaveformInput;
@@ -214,9 +217,13 @@ const NumberField = React.memo(function NumberField({
     <Field disabled={reason !== null}>
       <div className="flex items-baseline justify-between gap-3">
         <FieldLabel>{control.label}</FieldLabel>
-        <output className="type-pixel font-label text-foreground tabular-nums">
+        {/* The slider speaks the value, so the readout stays silent. */}
+        <span
+          aria-hidden="true"
+          className="type-pixel font-label text-foreground tabular-nums"
+        >
           {control.format(value)}
-        </output>
+        </span>
       </div>
       <Slider
         aria-label={control.label}
@@ -226,9 +233,7 @@ const NumberField = React.memo(function NumberField({
         step={log ? 1 : control.step}
         value={toPosition(control, value)}
         // A log slider's position is not its value, so announce the value.
-        getAriaValueText={(_, position) =>
-          control.format(fromPosition(control, position))
-        }
+        format={(position) => control.format(fromPosition(control, position))}
         onValueChange={(next) =>
           edit((config) =>
             writeNumber(
@@ -428,6 +433,40 @@ export function WaveformPanel({
     [onConfigChange]
   );
 
+  // The Forms section's picker. With onFormChange it also picks the form
+  // the page shows.
+  const formPicker = (
+    <Field>
+      <FieldLabel>Form</FieldLabel>
+      <ToggleGroup
+        face="label"
+        aria-label="Form"
+        variant="outline"
+        size="sm"
+        spacing={0}
+        value={[shownForm]}
+        onValueChange={(values) => {
+          const next = FORMS.find((item) => item === values[0]);
+
+          if (!next) return;
+          setOwnForm(next);
+          onFormChange?.(next);
+        }}
+        className="w-full"
+      >
+        {FORMS.map((item) => (
+          <ToggleGroupItem
+            key={item}
+            value={item}
+            className="flex-1 pointer-coarse:h-11"
+          >
+            {FORM_LABELS[item]}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </Field>
+  );
+
   const reset = (ids: readonly ControlId[]) => {
     if (input && ids.includes("source")) input.stop();
 
@@ -479,7 +518,8 @@ export function WaveformPanel({
           return (
             <AccordionItem key={section.group} value={section.group}>
               <AccordionTrigger className="items-center pointer-coarse:min-h-11">
-                <span className="type-heading-1 text-foreground">
+                {/* An open section keeps the hover's underline, so its name reads as open. */}
+                <span className="type-heading-2 text-foreground group-aria-expanded/accordion-trigger:underline">
                   {section.label}
                 </span>
               </AccordionTrigger>
@@ -497,37 +537,7 @@ export function WaveformPanel({
                   {section.group === "source" && input ? (
                     <WaveformInputPicker input={input} />
                   ) : null}
-                  {section.group === "forms" ? (
-                    <Field>
-                      <FieldLabel>Form</FieldLabel>
-                      <ToggleGroup
-                        face="label"
-                        aria-label="Form"
-                        variant="outline"
-                        size="sm"
-                        spacing={0}
-                        value={[shownForm]}
-                        onValueChange={(values) => {
-                          const next = FORMS.find((item) => item === values[0]);
-
-                          if (!next) return;
-                          setOwnForm(next);
-                          onFormChange?.(next);
-                        }}
-                        className="w-full"
-                      >
-                        {FORMS.map((item) => (
-                          <ToggleGroupItem
-                            key={item}
-                            value={item}
-                            className="flex-1 pointer-coarse:h-11"
-                          >
-                            {FORM_LABELS[item]}
-                          </ToggleGroupItem>
-                        ))}
-                      </ToggleGroup>
-                    </Field>
-                  ) : null}
+                  {section.group === "forms" ? formPicker : null}
                   {shown.map((id) => (
                     <ControlField
                       key={id}

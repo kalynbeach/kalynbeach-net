@@ -7,7 +7,14 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Drawer } from "@base-ui/react/drawer";
+import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerClose,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@ui-sdk/react/drawer";
 import { cn } from "@/lib/utils";
 import { siteName, type NavRow } from "@/lib/site";
 import type { Layout } from "@/lib/layout";
@@ -142,8 +149,11 @@ function NavItem({
  * Below 1200px: the menu button and the sheet it slides in from the left.
  * Escape, a backdrop click, a link click and any navigation close it.
  *
- * Built on Base UI's Drawer directly, for the sheet's inset and width. It
- * takes Kevelle's floating surface, as the registry's dialog does.
+ * Built on ui-sdk's Drawer directly, for the sheet's inset and width. It
+ * takes Kevelle's floating surface, as the registry's dialog does. The
+ * drawer's viewport is a fixed flex row that stretches the sheet to its
+ * height, so margins set the inset. The drawer owns the sheet's translate,
+ * its swipe, and the backdrop's opacity.
  */
 export function NavSheet({
   layout,
@@ -155,7 +165,7 @@ export function NavSheet({
 }) {
   const pathname = usePathname();
   // Every navigation, history steps included, and every move into the
-  // desktop layout mounts a closed sheet, so Base UI releases its scroll lock
+  // desktop layout mounts a closed sheet, so ui-sdk releases its scroll lock
   // and Forward never reopens a sheet that Back closed.
   return <Sheet key={`${pathname} ${layout}`} pathname={pathname} {...props} />;
 }
@@ -180,55 +190,45 @@ function Sheet({
   };
 
   return (
-    <Drawer.Root open={open} onOpenChange={setOpen} swipeDirection="left">
-      <Drawer.Trigger
+    <Drawer open={open} onOpenChange={setOpen} side="left">
+      <DrawerTrigger
         aria-label="Open navigation"
         className="flex size-10 flex-col justify-center gap-1.25 px-2.5"
       >
         <span className="bg-ramp-9 h-px w-5" />
         <span className="bg-ramp-9 h-px w-5" />
         <span className="bg-ramp-9 h-px w-3" />
-      </Drawer.Trigger>
-      <Drawer.Portal>
-        <Drawer.Backdrop
-          data-slot="nav-sheet-backdrop"
-          className="bg-backdrop dither-50 text-backdrop fixed inset-0 transition-opacity duration-(--duration-large) ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 supports-backdrop-filter:backdrop-blur-xs"
-        />
-        <Drawer.Viewport className="fixed inset-0">
-          <Drawer.Popup
-            data-slot="nav-sheet"
-            className="top-safe-top bottom-safe-bottom left-edge w-sheet bg-popover shadow-float aura fixed flex translate-x-(--drawer-swipe-movement-x) flex-col transition-transform duration-(--duration-large) ease-out data-ending-style:-translate-x-full data-starting-style:-translate-x-full data-swiping:duration-0"
+      </DrawerTrigger>
+      <DrawerBackdrop className="bg-backdrop dither-50 text-backdrop fixed inset-0" />
+      <DrawerContent className="mt-safe-top mb-safe-bottom ml-edge w-sheet bg-popover shadow-float aura flex flex-col">
+        <DrawerTitle className="sr-only">Navigation</DrawerTitle>
+        <div
+          data-slot="sheet-header"
+          className="h-header flex shrink-0 items-center justify-between pr-3 pl-5"
+        >
+          <Identity mark={mark} />
+          <DrawerClose
+            aria-label="Close navigation"
+            className="text-ramp-9 grid size-10 place-items-center"
           >
-            <Drawer.Title className="sr-only">Navigation</Drawer.Title>
-            <div
-              data-slot="sheet-header"
-              className="h-header flex shrink-0 items-center justify-between pr-3 pl-5"
-            >
-              <Identity mark={mark} />
-              <Drawer.Close
-                aria-label="Close navigation"
-                className="text-ramp-9 grid size-10 place-items-center"
-              >
-                <svg aria-hidden viewBox="0 0 14 14" className="size-3.5">
-                  <path
-                    d="M2 2l10 10M12 2L2 12"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.25}
-                  />
-                </svg>
-              </Drawer.Close>
-            </div>
-            <nav
-              data-slot="site-nav"
-              aria-label="Site"
-              className="min-h-0 overflow-y-auto px-5 pt-3 pb-5"
-            >
-              <NavTree rows={rows} onNavigate={onNavigate} />
-            </nav>
-          </Drawer.Popup>
-        </Drawer.Viewport>
-      </Drawer.Portal>
-    </Drawer.Root>
+            <svg aria-hidden viewBox="0 0 14 14" className="size-3.5">
+              <path
+                d="M2 2l10 10M12 2L2 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.25}
+              />
+            </svg>
+          </DrawerClose>
+        </div>
+        <nav
+          data-slot="site-nav"
+          aria-label="Site"
+          className="min-h-0 overflow-y-auto px-5 pt-3 pb-5"
+        >
+          <NavTree rows={rows} onNavigate={onNavigate} />
+        </nav>
+      </DrawerContent>
+    </Drawer>
   );
 }

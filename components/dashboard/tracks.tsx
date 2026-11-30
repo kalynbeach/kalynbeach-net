@@ -389,6 +389,12 @@ function TrackRow({
 }
 
 /**
+ * ui-sdk's Select reads `null` as no choice, so the Player default option,
+ * a null look, takes this value inside the Select.
+ */
+const DEFAULT_LOOK_VALUE = "player-default";
+
+/**
  * The pick shows while setLook runs. Convex resolves a mutation only after
  * adminList reflects it, so when the transition ends the stored look is
  * the pick, and after a refusal it is the look from before.
@@ -427,9 +433,19 @@ function TrackLook({
   return (
     <div className="flex flex-col gap-1.5">
       <Select
-        value={view.kind === "ready" ? view.value : null}
+        value={
+          view.kind === "ready" ? (view.value ?? DEFAULT_LOOK_VALUE) : null
+        }
         disabled={view.kind === "loading"}
-        onValueChange={pick}
+        onValueChange={(next) => {
+          const option =
+            view.kind === "ready"
+              ? view.options.find(
+                  (option) => (option.value ?? DEFAULT_LOOK_VALUE) === next
+                )
+              : undefined;
+          if (option) pick(option.value);
+        }}
       >
         <SelectTrigger
           aria-labelledby={labelledBy}
@@ -442,7 +458,10 @@ function TrackLook({
         {view.kind === "ready" && (
           <SelectContent>
             {view.options.map((option) => (
-              <SelectItem key={option.value ?? "default"} value={option.value}>
+              <SelectItem
+                key={option.value ?? DEFAULT_LOOK_VALUE}
+                value={option.value ?? DEFAULT_LOOK_VALUE}
+              >
                 {option.label}
               </SelectItem>
             ))}
@@ -589,12 +608,11 @@ function MetadataFields({
         const errors = problems.filter((problem) => problem.field === name);
 
         return (
-          <Field key={name} data-invalid={errors.length > 0 || undefined}>
+          <Field key={name} invalid={errors.length > 0 || undefined}>
             <FieldLabel>{label}</FieldLabel>
             <Input
               name={name}
               value={draft[name]}
-              aria-invalid={errors.length > 0 || undefined}
               onChange={(event) =>
                 onChange({ ...draft, [name]: event.currentTarget.value })
               }
@@ -608,9 +626,10 @@ function MetadataFields({
 }
 
 /**
- * The dialog's portal mounts EditForm on each open and keeps it through the
- * exit animation, so the form takes the draft and its base when the dialog
- * opens, and a live update from another tab doesn't reset what Kalyn typed.
+ * The dialog mounts EditForm on each open, keeps it through the exit
+ * animation, then unmounts it. So the form takes the draft and its base when
+ * the dialog opens, and a live update from another tab doesn't reset what
+ * Kalyn typed.
  */
 function EditTrack({
   track,

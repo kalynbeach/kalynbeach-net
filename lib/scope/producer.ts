@@ -5,8 +5,8 @@ import type {
   SampleWindow,
 } from "@/lib/audio";
 import { createFeedCursor, createSampleWindow } from "@/lib/audio";
-import type { FrameWriter, Producer } from "@/lib/phosphor";
-import { MAX_POINTS } from "@/lib/phosphor";
+import type { FrameWriter, Producer } from "@/lib/screen";
+import { MAX_POINTS } from "@/lib/screen";
 
 import type { DisplayInput, DisplayReport, TriggerStatus } from "./display";
 import { createSweepDisplay, createXyDisplay } from "./display";
@@ -95,7 +95,14 @@ export function createScopeProducer(deps: {
 
       const feed = deps.getFeed();
 
-      if (!feed) return "draw";
+      // Without a feed nothing is measured, so the readout clears rather
+      // than hold the last source's readings and clock. The cursor stays,
+      // so the same feed coming back still draws what it missed.
+      if (!feed) {
+        last = null;
+
+        return "draw";
+      }
 
       const settings = deps.settings();
       const target = feed.heardAt(frame.now);

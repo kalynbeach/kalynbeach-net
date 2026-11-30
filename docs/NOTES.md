@@ -30,7 +30,7 @@ Frontend:
 - React 19.3
 - Tailwind CSS
 - shadcn/ui
-- Base UI
+- ui-sdk
 - Phosphor Icons
 - React Three Fiber v10
 - vercel-labs/json-render

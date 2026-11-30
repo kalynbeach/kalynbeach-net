@@ -7,7 +7,7 @@
  *   import {
  *     WavePlayerProvider,
  *     WavePlayerCard,
- *     WavePlayerTracks,
+ *     WavePlayerPlaylist,
  *     WavePlayerMini,
  *     WavePlayerBar,
  *     useWavePlayer,
@@ -16,28 +16,38 @@
  *   <WavePlayerProvider tracks={tracks} screen={<PlayerScreen />}>{children}</WavePlayerProvider>
  *
  *   <WavePlayerCard />                                   the card, up to 340 wide
- *   <WavePlayerTracks />                                 the Library list
+ *   <WavePlayerPlaylist />                               the Playlist
  *   <WavePlayerMini expand={<Link href="/music" />} />   the mini player, up to 240 wide
  *   <WavePlayerBar className="fixed inset-x-3 bottom-8" />
  *   <WavePlayerCard specimen />                          a style guide's extra frame
  *
  *   const { feed, status, active, look, hold } = useWavePlayer()
  *
- * Views. The card fills its container up to 340 wide: the title, the
- * status and duration, the screen, the byline, the tag, a bar-waveform seek
- * bar, and the transport. The mini player has a layout of its own for a
+ * Views. The card fills its container up to 340 wide: the title alone in
+ * its row, the screen, the byline, the tag, a bar-waveform seek bar, and
+ * the transport. The mini player has a layout of its own for a
  * narrow column and fills its container up to 240 wide: the title beside
- * the expand control, the artist and the status, then a 72px screen beside
- * a large elapsed time over the duration and the transport, and a thin
- * seek line. Below 240 its time and transport wrap under the screen. The
- * bar is one row on a small Card, the 36px screen, the title over the
- * time, and the transport, over a thin progress line, with no seek. Every
- * view wraps a long title and never truncates it.
+ * the expand control, the artist, then a 72px screen beside a large
+ * elapsed time over the duration and the transport, and a thin seek line.
+ * Below 240 its time and transport wrap under the screen. The bar is one
+ * row on a small Card, the 36px screen, the title over the time, and the
+ * transport, over a thin progress line, with no seek.
+ *
+ * Every view's titles stay on one line in a kevelle/marquee, so no title
+ * changes a view's or a row's height. An overflowing title rests on an
+ * ellipsis and scrolls in a slow loop while its track plays, or while its
+ * view or Playlist row is hovered or keyboard-focused. Under reduced motion
+ * it never moves.
+ *
+ * Status. No view shows a status Badge. The transport's center key shows
+ * Play, Pause, Replay, or Retry. A spinner covers the screen while a track
+ * loads. After a failure every time reads --:--, the card's screen shows an
+ * Alert, and the mini player's and the bar's show a warning mark.
  *
  * Type. Time readouts keep --font-pixel. They are the elapsed time, the
  * remaining time, every duration, and --:-- for an unknown time. The other
  * pixel-style text takes --font-label: the card's track counter, the
- * Library's track count, the status and tag Badges, and the Space key in
+ * Playlist's track count, the tag Badge, and the Space key in
  * Play's tooltip. It keeps the pixel size and tracking, and --font-label
  * defaults to --font-pixel, so Kevelle looks the same until a host sets the
  * label font to its own face.
@@ -49,9 +59,10 @@
  * stable and unique. A record the player can't use is dropped with one
  * console warning, never thrown, and a fresh array of the same tracks
  * changes nothing. Without `duration`, the player reads the current track's
- * metadata, and every track's while a Library is mounted. Without `peaks`,
- * it decodes an overview of the current track once it has played. Use one
- * provider per page, since it owns navigator.mediaSession.
+ * metadata, and every track's while a Playlist is mounted. Without `peaks`,
+ * it decodes an overview of the current track once it has played. Several
+ * providers can share a page: the player that played last owns the OS media
+ * controls, through claimMediaSession in kevelle/audio.
  *
  * Looks. A track's `look` is its waveform look: kevelle/waveform's
  * WaveformConfig as stored JSON. A look is a visualizer for its track, so
@@ -78,8 +89,9 @@
  * history across the card, the mini player, the bar, and pages with no
  * frame, where it sits outside the document and draws nothing. Without
  * `screen` every box is empty. The server renders the empty box, and the
- * figure fades in once its canvas starts. A spinner while a track loads and
- * an alert after it fails cover the box without replacing it. `screen`
+ * figure fades in once its canvas starts. A spinner while a track loads, and
+ * an alert or a warning mark after it fails, cover the box without
+ * replacing it. `screen`
  * renders under the provider, outside every frame, so it sees the contexts
  * above WavePlayerProvider and useWavePlayer(), and none set between the
  * provider and a frame.
@@ -202,7 +214,8 @@
  *
  * Keyboard. Every control is a button or the seek slider, which the card
  * and the mini player each have. Space plays and pauses in a focused view,
- * except on a control that takes Space itself. The seek slider moves 5 s with the arrows and 30 s with Page Up and Page
+ * the seek slider included, except on a button, which takes Space itself.
+ * The seek slider moves 5 s with the arrows and 30 s with Page Up and Page
  * Down, and Home and End go to either end. Media keys go through Media
  * Session.
  *
@@ -233,7 +246,7 @@ import {
 import type { WavePlayerTrack } from "./playlist";
 import { STATUS_VIEW, announcement, type WavePlayerHold } from "./status-view";
 import { createPlayerStore, type PlayerStore } from "./store";
-import { TrackListView } from "./track-list";
+import { PlaylistView } from "./playlist-view";
 
 export type { WavePlayerLook } from "./look";
 
@@ -439,16 +452,16 @@ export function WavePlayerCard({
   );
 }
 
-export type WavePlayerTracksProps = { readonly className?: string };
+export type WavePlayerPlaylistProps = { readonly className?: string };
 
-/** The Library. A row plays its track. */
-export function WavePlayerTracks({ className }: WavePlayerTracksProps) {
+/** The Playlist. A row plays its track. */
+export function WavePlayerPlaylist({ className }: WavePlayerPlaylistProps) {
   const store = useStore();
 
   useNeed(store, "durations");
 
   return (
-    <TrackListView
+    <PlaylistView
       state={useSnapshot(store)}
       onCommand={store.send}
       className={className}

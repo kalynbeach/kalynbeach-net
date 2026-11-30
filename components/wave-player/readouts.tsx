@@ -18,6 +18,10 @@ import { usePlayhead, type Playhead } from "./playhead";
 
 const wholeSeconds = (position: Seconds) => Math.floor(position);
 
+/** An unknown elapsed time is not a live reading, so --:-- stays muted. */
+const liveTone = (known: boolean) =>
+  known ? "text-foreground dark:text-signal-bright" : "text-muted-foreground";
+
 type ReadoutProps = {
   readonly playhead: Playhead;
   /** False after a failure, which draws --:--. */
@@ -30,7 +34,7 @@ export function Elapsed({ playhead, known, preview = null }: ReadoutProps) {
   const second = usePlayhead(playhead, wholeSeconds);
 
   return (
-    <span className="type-pixel text-foreground dark:text-signal-bright tabular-nums">
+    <span className={cn("type-pixel tabular-nums", liveTone(known))}>
       {known ? formatClock(preview ?? second) : UNKNOWN_TIME}
     </span>
   );
@@ -71,9 +75,7 @@ export function Clock({
 
   return (
     <span className="flex items-baseline tabular-nums">
-      <span
-        className={cn(ELAPSED[size], "text-foreground dark:text-signal-bright")}
-      >
+      <span className={cn(ELAPSED[size], liveTone(known))}>
         {known ? formatClock(second) : UNKNOWN_TIME}
       </span>
       <span className="type-pixel text-muted-foreground whitespace-pre">

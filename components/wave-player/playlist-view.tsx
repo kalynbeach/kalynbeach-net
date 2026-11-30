@@ -1,7 +1,14 @@
 "use client";
 
 /*
- * The Library. Titles wrap rather than truncate.
+ * The Playlist view. It lists the tracks a site passes, in play order, and a
+ * row plays its track. Rows are 32px, 44px under a coarse pointer. Each
+ * title stays on one line in a kevelle/marquee, so no title changes a row's
+ * height. An overflowing title rests on an ellipsis and scrolls while its
+ * track plays, or while its row is hovered or keyboard-focused. The list's
+ * title is a
+ * paragraph that names the section, not a heading, so a site's own outline
+ * decides where the player sits in it.
  */
 
 import { useId } from "react";
@@ -9,12 +16,14 @@ import { cn } from "cn";
 
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { Marquee } from "@/components/ui/marquee";
 
 import { formatClock, formatCount } from "./format";
+import { timesKnown } from "./status-view";
 import { statusAttribute, type ViewInput } from "./transport";
 
 /** The list shows no progress, so it takes no playhead and never renders per frame. */
-export function TrackListView({
+export function PlaylistView({
   state,
   onCommand,
   className,
@@ -22,19 +31,20 @@ export function TrackListView({
   /** Layout classes only. */
   readonly className?: string;
 }) {
-  const heading = useId();
+  const title = useId();
   const playing = state.status.kind === "playing";
+  const known = timesKnown(state);
 
   return (
     <section
-      aria-labelledby={heading}
+      aria-labelledby={title}
       data-status={statusAttribute(state)}
       className={cn("flex w-full flex-col", className)}
     >
       <div className="flex h-13 items-center gap-2 pt-0.5 pr-3 pl-4">
-        <h2 id={heading} className="type-label text-foreground">
-          Library
-        </h2>
+        <p id={title} className="type-heading-3 text-foreground">
+          Playlist
+        </p>
         <span className="type-pixel font-label text-muted-foreground tabular-nums">
           {formatCount(state.tracks.length)}
         </span>
@@ -56,11 +66,11 @@ export function TrackListView({
                   onClick={() =>
                     onCommand({ type: "play-track", id: track.id })
                   }
-                  className="h-auto min-h-8 w-full justify-between"
+                  className="w-full justify-between pointer-coarse:h-11"
                 >
-                  <span className="min-w-0 py-1.5 text-left whitespace-normal">
+                  <Marquee play={current && playing ? "always" : "hover"}>
                     {track.title}
-                  </span>
+                  </Marquee>
                   <span className="flex shrink-0 items-center gap-2">
                     {current && playing ? (
                       <span aria-hidden="true" className="led" />
@@ -68,10 +78,12 @@ export function TrackListView({
                     <span
                       className={cn(
                         "type-pixel tabular-nums",
-                        current ? "text-signal" : "text-muted-foreground"
+                        current && known
+                          ? "text-signal"
+                          : "text-muted-foreground"
                       )}
                     >
-                      {formatClock(track.duration)}
+                      {formatClock(current && !known ? null : track.duration)}
                     </span>
                   </span>
                 </Button>

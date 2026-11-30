@@ -40,7 +40,7 @@ Keep implementation details out of the map. Name only visitor paths, accessible 
 
 ## Features
 
-- [Sound player](./sound-player.md) covers play and pause, track skipping, the Library, seeking, and the mini player that follows the visitor.
+- [Sound player](./sound-player.md) covers play and pause, track skipping, the Playlist, seeking, and the mini player that follows the visitor.
 - [Navigation](./navigation.md) covers the sidebar, the Cmd+K palette, legacy redirects, and the not-found page.
 - [Home waveform](./home-waveform.md) covers striking the waveform and the `?` key map with its live readouts.
 - [Sign-in gate](./sign-in-gate.md) covers signed-out admin redirects and the Clerk sign-in page.

@@ -8,12 +8,12 @@
  * --typeset-leading, and --typeset-flow. Fonts come from --typeset-font-*.
  * Reading-column width is app-owned and not set here.
  *
- * Kevelle mapping, in the machine and human system. Authored headings are
- * the human's voice: ABC Areal (--font-sans) sets text and h1 to h4 at 700,
- * and the serif preset sets Timeless Serif on its ladder. Departure Mono
- * (--font-pixel), the machine's voice, sets keys, and --font-label, which
- * defaults to it, sets h5, h6, and table heads. All four are 11px in the
- * author's case. Paper Mono (--font-mono) sets code only. Colors
+ * Kevelle mapping. ABC Areal (--font-sans) sets text, and h1 to h4 at 700
+ * through --font-heading, so headings-mono or headings-serif on the wrapper
+ * or on one heading changes their face. Ioskeley Mono (--font-mono) sets
+ * code. The serif preset sets text and its h1 and h2 in Geist Serif at 400. Departure Mono (--font-pixel)
+ * sets keys, and --font-label, which defaults to it, sets h5, h6, and table
+ * heads, all at 11px in the author's case. Colors
  * come from the semantic roles, corners are square, rules are 1px hairlines
  * in the border role, and links underline from the font. Headings, labels,
  * table cells, footnotes, and keys keep a fixed size on Kevelle's scale.
@@ -29,38 +29,26 @@
 @layer components {
   .typeset {
     --typeset-font-body: var(--font-sans);
-    --typeset-font-heading: var(--font-sans);
     --typeset-font-mono: var(--font-mono);
     --typeset-size: 1em;
     --typeset-leading: 1.5;
     --typeset-flow: 1.25em;
     --typeset-figures: normal;
     --typeset-strong: 700;
-    --typeset-caption-style: normal;
-    /* Timeless Serif's STYL cuts, applied through --styl and joined with
-       --drkm wherever a rule changes the cut. */
-    --typeset-cut-body: 0;
-    --typeset-cut-title: 0;
   }
 
   /*
-   * Articles, notes, and posts. Matches type-prose, Timeless Serif Text at
-   * 18/28 with oldstyle figures and 600 for strong, sets h1 and h2 in the
-   * display cut like the serif title roles, and sets captions in the italic.
-   * Sizes are rem, as in the roles, so the match holds at any browser font
-   * size.
+   * Articles, notes, and posts. Matches type-prose, Geist Serif at 16/24 with
+   * oldstyle figures, and sets h1 and h2 at type-serif-display's size below
+   * md and type-serif-title's. Sizes are rem, as in the roles, so the match
+   * holds at any browser font size.
    */
   .typeset-serif {
     --typeset-font-body: var(--font-serif);
-    --typeset-font-heading: var(--font-serif);
-    --typeset-size: 1.125rem;
-    --typeset-leading: 1.5556;
+    --typeset-size: 1rem;
+    --typeset-leading: 1.5;
     --typeset-flow: 1.25em;
     --typeset-figures: oldstyle-nums proportional-nums;
-    --typeset-strong: 600;
-    --typeset-caption-style: italic;
-    --typeset-cut-body: 100;
-    --typeset-cut-title: 0;
   }
 
   /* Chat. Matches type-body, 14/20, with one line of space between blocks. */
@@ -85,10 +73,6 @@
     font-size: var(--typeset-size);
     line-height: var(--typeset-leading);
     font-variant-numeric: var(--typeset-figures);
-    --styl: var(--typeset-cut-body);
-    font-variation-settings:
-      "STYL" var(--styl),
-      "DRKM" var(--drkm);
     color: var(--color-foreground, currentColor);
     overflow-wrap: break-word;
     margin-trim: block-start;
@@ -124,15 +108,21 @@
        font's own figures, as the title roles do. */
     &:where(h1, h2, h3, h4, h5, h6) {
       color: var(--color-foreground, currentColor);
-      font-family: var(--typeset-font-heading);
+      /* --typeset-font-heading is unset unless a host sets it, so each
+         heading reads --font-heading where it stands, and a title face
+         utility on one heading reaches it. */
+      font-family: var(--typeset-font-heading, var(--font-heading));
       font-variant-numeric: normal;
       margin-block-end: 0;
     }
     /* h1 to h4 are ABC Areal at 700, the component titles' weight, at a
        fixed 24/28, 20/24, 18/24, and 16/20. They descend by size alone, and
-       h4 still matches a 16px body. From 20px up they track -0.01em. */
+       h4 matches a 16px body, set apart by weight. From 20px up they track
+       -0.01em. Weight synthesis is off, as in the title roles, so a face
+       without 700 takes its nearest cut. */
     &:where(h1, h2, h3, h4) {
       font-weight: 700;
+      font-synthesis-weight: none;
       letter-spacing: 0;
     }
     &:where(h1) {
@@ -147,12 +137,7 @@
       letter-spacing: -0.01em;
       margin-block-start: calc(var(--typeset-flow) * 1.4);
     }
-    /* Titles balance and take the title cut, like Kevelle's title roles. */
     &:where(h1, h2) {
-      --styl: var(--typeset-cut-title);
-      font-variation-settings:
-        "STYL" var(--styl),
-        "DRKM" var(--drkm);
       text-wrap: balance;
     }
     &:where(h3) {
@@ -165,33 +150,26 @@
       line-height: 1.25;
       margin-block-start: var(--typeset-flow);
     }
-    /* The serif preset follows Timeless Serif's ladder. h1 is the Light
-       display title at 40/44, type-serif-display's size below md. h2 is the
-       Medium section title at 28/32, like type-serif-title. h3 and h4 are
-       Medium in the Text cut at 22/28 and the body's 18/28. These follow the
-       rank rules at the same specificity, so they win by order. */
-    &:where(.typeset-serif :is(h1, h2, h3, h4)) {
-      font-weight: 500;
+    /* The serif preset sets h1 and h2 in Geist Serif's one weight, 400. h1
+       is 32/36, type-serif-display's size below md, and h2 is 24/28, like
+       type-serif-title. h3 and h4 stay in the heading face, ABC Areal at 700,
+       so a subhead stands apart from the 16px serif body by face rather than
+       by size. h1 and h2 read --font-serif directly, so --font-heading and
+       --typeset-font-heading set only h3 and h4 here. These follow the rank
+       rules at the same specificity, so they win by order. */
+    &:where(.typeset-serif :is(h1, h2)) {
+      font-family: var(--font-serif);
+      font-weight: 400;
       letter-spacing: -0.01em;
     }
     &:where(.typeset-serif h1) {
-      font-size: 2.5rem;
-      font-weight: 300;
-      line-height: 1.1;
+      font-size: 2rem;
+      line-height: 1.125;
       letter-spacing: -0.02em;
     }
     &:where(.typeset-serif h2) {
-      font-size: 1.75rem;
-      line-height: 1.1429;
-    }
-    &:where(.typeset-serif h3) {
-      font-size: 1.375rem;
-      line-height: 1.2728;
-    }
-    &:where(.typeset-serif h4) {
-      font-size: 1.125rem;
-      line-height: 1.5556;
-      letter-spacing: 0;
+      font-size: 1.5rem;
+      line-height: 1.1667;
     }
     /* Labels. h5, h6, and table heads take type-label's --font-label at a
        fixed 11/16 on the font's pixel grid, with its one font pixel of
@@ -236,16 +214,17 @@
       text-underline-position: from-font;
       text-decoration-thickness: from-font;
     }
+    /* Keyboard focus is Kevelle's one mark, the 2px ring with the aura
+       outside it. The outline stays hidden until forced colors drop both. */
     &:where(a:focus-visible) {
-      outline: 2px solid var(--color-ring, currentColor);
-      outline-offset: 2px;
+      @apply ring-ring aura-focus ring-2 outline-hidden;
     }
     &:where(:is(h1, h2, h3, h4, h5, h6) :is(a)) {
       font-weight: inherit;
     }
 
-    /* Inline semantics. Strong follows each face's ladder: 700 in ABC
-       Areal, 600 in Timeless Serif. Emphasis takes each face's italic. */
+    /* Inline semantics. Strong is 700 in every preset. Geist Serif ships no
+       bold or italic, so the serif preset's strong and em are synthesized. */
     &:where(strong, b) {
       font-weight: var(--typeset-strong);
     }
@@ -441,9 +420,8 @@
 
     /* GFM footnotes, ABC Areal at type-caption's 12px on an 18px reading
        line, since a note can run several lines. They stay ABC Areal in every
-       preset, so they keep its 700 strong. */
+       preset. */
     &:where(.footnotes, [data-footnotes]) {
-      --typeset-strong: 700;
       margin-block-start: calc(var(--typeset-flow) * 2);
       border-block-start: 1px solid var(--typeset-rule);
       padding-block-start: var(--typeset-flow);
@@ -483,7 +461,6 @@
     &:where(figcaption, caption) {
       color: var(--typeset-muted);
       font-size: 0.875em;
-      font-style: var(--typeset-caption-style);
       text-align: center;
       margin-block-start: calc(0.75em / 0.875);
     }
@@ -512,10 +489,9 @@
       overflow-x: auto;
       margin-block-start: var(--typeset-flow);
     }
-    /* A wrapper the renderer makes focusable takes the links' focus ring. */
+    /* A wrapper the renderer makes focusable takes the links' focus mark. */
     &:where(.typeset-scroll:focus-visible) {
-      outline: 2px solid var(--color-ring, currentColor);
-      outline-offset: 2px;
+      @apply ring-ring aura-focus ring-2 outline-hidden;
     }
     &:where(.typeset-scroll > *) {
       margin-block-start: 0;
@@ -592,19 +568,15 @@
   }
 
   /* Components and opted-out subtrees keep the page's face. A preset's
-     family, figures, and cut stop at the outermost one, so a Button stays in
-     ABC Areal and Kbd digits stay lining in serif text. Size, leading, and
-     color still inherit, as upstream. */
+     family and figures stop at the outermost one, so a Button stays in ABC
+     Areal and Kbd digits stay lining in serif text. Size, leading, and color
+     still inherit, as upstream. */
   .typeset
     :where([data-slot], .not-typeset, [data-not-typeset]):not(
       :where(.typeset [data-slot] *, .not-typeset *, [data-not-typeset] *)
     ) {
     font-family: var(--font-sans);
     font-variant-numeric: normal;
-    --styl: 0;
-    font-variation-settings:
-      "STYL" var(--styl),
-      "DRKM" var(--drkm);
   }
 
   /* First child adds no space above. Last so it wins ties. */

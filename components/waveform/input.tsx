@@ -23,6 +23,7 @@ import {
   type StationSnapshot,
   type Strip,
 } from "@/lib/audio";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
@@ -265,8 +266,13 @@ export function useWaveformInput(
   };
 }
 
-/** Precedence, first match wins. Not listening reads off whatever the strip last did. */
-function deriveStatus(
+/**
+ * The input's status from the station, the strip, its feed, and whether the
+ * person asked it to listen. Precedence, first match wins. Not listening
+ * reads off whatever the strip last did. Exported for the states workbench,
+ * which builds its fixtures through it.
+ */
+export function deriveStatus(
   station: StationSnapshot,
   source: SourceStatus,
   feed: ReturnType<Strip["getFeed"]>,
@@ -337,7 +343,7 @@ const COPY = {
     "device-not-found":
       "The chosen input isn't connected. Pick another device.",
     "device-busy": "Another app is using the input.",
-    "insecure-context": "Audio input needs a secure (https) page.",
+    "insecure-context": "Audio input needs an HTTPS page.",
     "unsupported-file": "That file isn't audio this browser can play.",
   } satisfies {
     readonly [K in "failed" | ErrorKind]?: string;
@@ -404,7 +410,9 @@ export function WaveformInputPicker({
           <Select
             items={devices}
             value={chosenValue(input.chosen)}
-            onValueChange={(deviceId) => input.choose(deviceId)}
+            onValueChange={(value) =>
+              input.choose(value === DEFAULT_DEVICE ? null : value)
+            }
           >
             <SelectTrigger
               aria-label={COPY.device}
@@ -414,10 +422,7 @@ export function WaveformInputPicker({
             </SelectTrigger>
             <SelectContent>
               {devices.map((device) => (
-                <SelectItem
-                  key={device.value ?? "default"}
-                  value={device.value}
-                >
+                <SelectItem key={device.value} value={device.value}>
                   {device.label}
                 </SelectItem>
               ))}
@@ -462,7 +467,6 @@ export function WaveformInputPicker({
         {input.source === "tones" ? null : (
           <Button
             variant={stops ? "outline" : "default"}
-            aria-pressed={stops}
             disabled={
               input.status.kind === "unsupported" ||
               (input.source === "file" && !input.file && !input.listening)
@@ -477,7 +481,22 @@ export function WaveformInputPicker({
                 : COPY.play}
           </Button>
         )}
-        <FieldDescription>
+        {/* Status reads as a caps badge, as in the other blocks. A sentence
+            that only restates it stays for screen readers, and one that says
+            what to do next stays visible. */}
+        {/* A vertical field stretches its children, so a wrapper keeps the badge its own width. */}
+        <div>
+          <Badge
+            variant={statusBadge(input).variant}
+            face="label"
+            data-input-status={input.status.kind}
+          >
+            {statusBadge(input).label}
+          </Badge>
+        </div>
+        <FieldDescription
+          className={guides(input.status) ? undefined : "sr-only"}
+        >
           <output aria-live="polite">{statusCopy(input)}</output>
         </FieldDescription>
       </Field>
@@ -491,10 +510,14 @@ const SOURCES = [
   "file",
 ] as const satisfies readonly WaveformSource[];
 
+// ui-sdk's Select reads null as no choice, and browsers list devices under ""
+// and "default", so the browser default, null here, takes an id no device has.
+const DEFAULT_DEVICE = "kevelle-default-input";
+
 /** The Device select's items: the default, the listed devices, and the remembered device while the list can't show it. */
 function deviceItems(devices: readonly InputDevice[], chosen: InputChoice) {
-  const items: { readonly value: string | null; readonly label: string }[] = [
-    { value: null, label: COPY.defaultDevice },
+  const items: { readonly value: string; readonly label: string }[] = [
+    { value: DEFAULT_DEVICE, label: COPY.defaultDevice },
     ...devices.map((device) => ({ value: device.id, label: device.label })),
   ];
 
@@ -513,10 +536,54 @@ function deviceItems(devices: readonly InputDevice[], chosen: InputChoice) {
   return items;
 }
 
-function chosenValue(chosen: InputChoice): string | null {
-  if (chosen === null) return null;
+function chosenValue(chosen: InputChoice): string {
+  if (chosen === null) return DEFAULT_DEVICE;
 
   return chosen.kind === "resolved" ? chosen.device.id : chosen.remembered.id;
+}
+
+type StatusBadge = {
+  readonly label: string;
+  readonly variant:
+    | "default"
+    | "secondary"
+    | "outline"
+    | "warning"
+    | "destructive";
+};
+
+/** The status as a caps badge, with the Oscilloscope's words for the same states. */
+function statusBadge({ status, source }: WaveformInput): StatusBadge {
+  switch (status.kind) {
+    case "unsupported":
+      return { label: "OFFLINE", variant: "outline" };
+    case "off":
+      return source === "tones"
+        ? { label: "PREVIEW", variant: "outline" }
+        : { label: "STANDBY", variant: "outline" };
+    case "starting":
+      return { label: "STARTING", variant: "secondary" };
+    case "playing":
+      return source === "input"
+        ? { label: "LISTENING", variant: "default" }
+        : { label: "LIVE", variant: "default" };
+    case "suspended":
+    case "blocked":
+      return { label: "HOLD", variant: "warning" };
+    case "lost":
+      return { label: "LOST", variant: "warning" };
+    case "failed":
+      return { label: "FAULT", variant: "destructive" };
+  }
+}
+
+/** Whether the status sentence tells the person what to do, so it stays visible. */
+function guides(status: WaveformInputStatus): boolean {
+  return (
+    status.kind !== "off" &&
+    status.kind !== "starting" &&
+    status.kind !== "playing"
+  );
 }
 
 function statusCopy({ status, source }: WaveformInput): string {

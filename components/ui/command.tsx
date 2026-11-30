@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Command as CommandPrimitive } from "cmdk";
+import {
+  Command as CommandPrimitive,
+  CommandEmpty as CommandEmptyPrimitive,
+  CommandGroup as CommandGroupPrimitive,
+  CommandGroupLabel as CommandGroupLabelPrimitive,
+  CommandInput as CommandInputPrimitive,
+  CommandItem as CommandItemPrimitive,
+  CommandList as CommandListPrimitive,
+  CommandSeparator as CommandSeparatorPrimitive,
+} from "@ui-sdk/react/command";
 import { cn } from "cn";
 
 import {
@@ -17,10 +26,9 @@ import { MagnifyingGlassIcon, CheckIcon } from "@phosphor-icons/react";
 function Command({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive>) {
+}: React.ComponentProps<typeof CommandPrimitive> & { className?: string }) {
   return (
     <CommandPrimitive
-      data-slot="command"
       className={cn(
         "flex size-full flex-col overflow-hidden rounded-none! bg-popover p-1 text-popover-foreground",
         className
@@ -31,8 +39,8 @@ function Command({
 }
 
 function CommandDialog({
-  title = "Command Palette",
-  description = "Search for a command to run...",
+  title = "Command palette",
+  description = "Search for a command to run…",
   children,
   className,
   showCloseButton = false,
@@ -66,14 +74,15 @@ function CommandDialog({
 function CommandInput({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Input>) {
+}: React.ComponentProps<typeof CommandInputPrimitive> & {
+  className?: string;
+}) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
-      <InputGroup className="border-input/30 bg-input/30 h-8! rounded-none! shadow-none! *:data-[slot=input-group-addon]:pl-2!">
-        <CommandPrimitive.Input
-          data-slot="command-input"
+      <InputGroup className="has-[[data-slot=command-input]:focus-visible]:border-ring has-[[data-slot=command-input]:focus-visible]:ring-ring has-[[data-slot=command-input]:focus-visible]:aura-focus h-8! rounded-none! shadow-none! has-[[data-slot=command-input]:focus-visible]:ring-2 has-[[data-slot=command-input]:focus-visible]:outline-hidden *:data-[slot=input-group-addon]:pl-2!">
+        <CommandInputPrimitive
           className={cn(
-            "w-full text-sm outline-hidden disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full text-sm outline-none disabled:cursor-not-allowed disabled:opacity-50",
             className
           )}
           {...props}
@@ -89,10 +98,9 @@ function CommandInput({
 function CommandList({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.List>) {
+}: React.ComponentProps<typeof CommandListPrimitive> & { className?: string }) {
   return (
-    <CommandPrimitive.List
-      data-slot="command-list"
+    <CommandListPrimitive
       className={cn(
         "no-scrollbar max-h-72 scroll-py-1 overflow-x-hidden overflow-y-auto outline-none",
         className
@@ -102,14 +110,17 @@ function CommandList({
   );
 }
 
+// The empty part stays in the page as a live region, so it pads only while
+// it shows its message.
 function CommandEmpty({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Empty>) {
+}: React.ComponentProps<typeof CommandEmptyPrimitive> & {
+  className?: string;
+}) {
   return (
-    <CommandPrimitive.Empty
-      data-slot="command-empty"
-      className={cn("py-6 text-center text-sm", className)}
+    <CommandEmptyPrimitive
+      className={cn("text-center text-sm data-empty:py-6", className)}
       {...props}
     />
   );
@@ -118,12 +129,13 @@ function CommandEmpty({
 function CommandGroup({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Group>) {
+}: React.ComponentProps<typeof CommandGroupPrimitive> & {
+  className?: string;
+}) {
   return (
-    <CommandPrimitive.Group
-      data-slot="command-group"
+    <CommandGroupPrimitive
       className={cn(
-        "overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:type-label **:[[cmdk-group-heading]]:text-muted-foreground",
+        "overflow-hidden p-1 text-foreground **:data-[slot=command-group-label]:px-1.5 **:data-[slot=command-group-label]:py-1 **:data-[slot=command-group-label]:type-label **:data-[slot=command-group-label]:text-muted-foreground",
         className
       )}
       {...props}
@@ -131,14 +143,21 @@ function CommandGroup({
   );
 }
 
+function CommandGroupLabel({
+  ...props
+}: React.ComponentProps<typeof CommandGroupLabelPrimitive>) {
+  return <CommandGroupLabelPrimitive {...props} />;
+}
+
 function CommandSeparator({
   className,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Separator>) {
+}: React.ComponentProps<typeof CommandSeparatorPrimitive> & {
+  className?: string;
+}) {
   return (
-    <CommandPrimitive.Separator
-      data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-border", className)}
+    <CommandSeparatorPrimitive
+      className={cn("-mx-1 my-1 h-px bg-border", className)}
       {...props}
     />
   );
@@ -148,19 +167,21 @@ function CommandItem({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof CommandPrimitive.Item>) {
+}: React.ComponentProps<typeof CommandItemPrimitive> & {
+  className?: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <CommandPrimitive.Item
-      data-slot="command-item"
+    <CommandItemPrimitive
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-2 rounded-none px-2 py-1.5 text-sm outline-hidden select-none in-data-[slot=dialog-content]:rounded-none! data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-selected:bg-muted data-selected:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-selected:*:[svg]:text-foreground",
+        "group/command-item relative flex cursor-default items-center gap-1.5 rounded-none px-1.5 py-1 text-sm outline-none select-none in-data-[slot=dialog-content]:rounded-none! data-highlighted:alloy-key data-highlighted:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-highlighted:*:[svg]:text-foreground",
         className
       )}
       {...props}
     >
       {children}
       <CheckIcon className="ml-auto opacity-0 group-has-data-[slot=command-shortcut]/command-item:hidden group-data-[checked=true]/command-item:opacity-100" />
-    </CommandPrimitive.Item>
+    </CommandItemPrimitive>
   );
 }
 
@@ -172,7 +193,7 @@ function CommandShortcut({
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground group-data-selected/command-item:text-foreground",
+        "ml-auto type-pixel text-muted-foreground group-data-highlighted/command-item:text-foreground",
         className
       )}
       {...props}
@@ -187,6 +208,7 @@ export {
   CommandList,
   CommandEmpty,
   CommandGroup,
+  CommandGroupLabel,
   CommandItem,
   CommandShortcut,
   CommandSeparator,

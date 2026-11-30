@@ -2,8 +2,7 @@
  * Fetches restricted fonts and their licenses from private kkb into public/fonts.
  * repo-facts-disable-next-line paths -- The next line names the path a consumer installs this script at. (expires 2027-04-23, approved: Kalyn)
  * Run from the consumer root with `bun scripts/kevelle-fonts.ts` in predev and
- * prebuild. Ignore public/fonts/abc-areal/, public/fonts/timeless-serif/, and
- * public/fonts/tx-02/ in git.
+ * prebuild. Ignore public/fonts/abc-areal/ and public/fonts/tx-02/ in git.
  * Install through @kkb/kevelle/fonts. Maintain this file in kkb, then reinstall.
  * Node built-ins and fetch keep consumer type checks independent of @types/bun.
  */
@@ -20,7 +19,7 @@ export const SOURCE = {
   dir: "apps/registry/public/fonts",
 } as const;
 
-type Family = "abc-areal" | "timeless-serif" | "tx-02";
+type Family = "abc-areal" | "tx-02";
 
 type FontFile = {
   readonly path: `${Family}/${string}`;
@@ -35,18 +34,6 @@ export const FONT_FILES = [
   {
     path: "abc-areal/Dinamo-Licensing-Terms.pdf",
     sha256: "952cf109f2c53c760f03f4d3712239f77eb473247297fa878b1daf35428cbca8",
-  },
-  {
-    path: "timeless-serif/TimelessSerifVF.woff2",
-    sha256: "8d63fb19982087ffddf2650f4aede6759f74933c996834b307dcb968fa9ab429",
-  },
-  {
-    path: "timeless-serif/TimelessSerifItalicVF.woff2",
-    sha256: "82fff1584c338894341d5c49af246c1032b1253f3e5f2b3808a6b4e130efe4c6",
-  },
-  {
-    path: "timeless-serif/LICENSE.pdf",
-    sha256: "fecd6c8ed71071df69300fdc4dabcce0c74563d8747fc3f7e83d00acde1b029a",
   },
   {
     path: "tx-02/TX-02-Variable.woff2",

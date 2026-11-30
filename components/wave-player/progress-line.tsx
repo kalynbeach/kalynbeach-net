@@ -55,12 +55,19 @@ export function ProgressLine({
           size="sm"
           value={value}
           aria-label={label}
-          getAriaValueText={() =>
+          getValueLabel={() =>
             seekValueText(((duration ?? 0) * value) / 100, duration)
           }
         />
       ) : (
-        <Progress size="sm" value={value} aria-hidden="true" />
+        // ui-sdk warns about a progress bar without a name even while it is
+        // hidden, so the hidden line keeps one that no screen reader reaches.
+        <Progress
+          size="sm"
+          value={value}
+          aria-hidden="true"
+          aria-label="Track progress"
+        />
       )}
     </div>
   );

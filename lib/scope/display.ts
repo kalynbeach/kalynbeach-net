@@ -1,6 +1,6 @@
 import type { Frame, SampleWindow } from "@/lib/audio";
 import { toFrame } from "@/lib/audio";
-import type { FrameWriter } from "@/lib/phosphor";
+import type { FrameWriter } from "@/lib/screen";
 
 import type { XySettings, YtSettings } from "./settings";
 import { SWEEP_DIVISIONS } from "./settings";

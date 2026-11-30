@@ -1,10 +1,9 @@
-import type { FailReason, StatusKind, WavePlayerStatus } from "./model";
-
-/** A status Badge: the machine's voice, in caps, as the oscilloscope's stage badge is. */
-export type StatusBadge = {
-  readonly label: string;
-  readonly variant: "secondary" | "outline" | "warning" | "destructive";
-};
+import type {
+  FailReason,
+  PlayerState,
+  StatusKind,
+  WavePlayerStatus,
+} from "./model";
 
 /** What the screen's figure does. kevelle/waveform's WaveformHold; tools/wave-player/look.test.ts pins the two both ways. */
 export type WavePlayerHold = "frozen" | "still";
@@ -14,7 +13,7 @@ export type StatusView = {
   readonly glyph: "play" | "pause" | "retry";
   /** The center button's accessible name. */
   readonly label: "Play" | "Pause" | "Replay" | "Retry";
-  /** False after a failure: every time readout shows --:--. */
+  /** False after a failure: every time readout shows --:--. Views read timesKnown. */
   readonly times: boolean;
   /** A seek applies now, or once the track loads. */
   readonly seekable: boolean;
@@ -22,11 +21,10 @@ export type StatusView = {
   readonly started: boolean;
   /** Media Session's playbackState. */
   readonly session: MediaSessionPlaybackState;
-  /** Null where the transport already says it all. */
-  readonly badge: StatusBadge | null;
   /**
-   * What covers the screen slot: a spinner while the track loads, or the
-   * failure's Alert. The slot's content stays mounted under it.
+   * What covers the screen slot: a spinner while the track loads, and after
+   * a failure the card's Alert or the mini player's and the bar's warning
+   * mark. The slot's content stays mounted under it.
    */
   readonly overlay: "spinner" | "failure" | null;
   /**
@@ -45,7 +43,6 @@ export const STATUS_VIEW = {
     seekable: true,
     started: false,
     session: "none",
-    badge: null,
     overlay: null,
     hold: "still",
   },
@@ -56,7 +53,6 @@ export const STATUS_VIEW = {
     seekable: true,
     started: false,
     session: "playing",
-    badge: { label: "LOADING", variant: "secondary" },
     overlay: "spinner",
     hold: "still",
   },
@@ -67,7 +63,6 @@ export const STATUS_VIEW = {
     seekable: true,
     started: true,
     session: "playing",
-    badge: null,
     overlay: null,
     hold: null,
   },
@@ -78,7 +73,6 @@ export const STATUS_VIEW = {
     seekable: true,
     started: true,
     session: "paused",
-    badge: null,
     overlay: null,
     hold: "frozen",
   },
@@ -89,7 +83,6 @@ export const STATUS_VIEW = {
     seekable: true,
     started: false,
     session: "paused",
-    badge: { label: "HOLD", variant: "warning" },
     overlay: null,
     hold: "frozen",
   },
@@ -100,7 +93,6 @@ export const STATUS_VIEW = {
     seekable: true,
     started: true,
     session: "paused",
-    badge: { label: "ENDED", variant: "outline" },
     overlay: null,
     hold: "still",
   },
@@ -111,13 +103,17 @@ export const STATUS_VIEW = {
     seekable: false,
     started: false,
     session: "none",
-    badge: { label: "FAULT", variant: "destructive" },
     overlay: "failure",
     hold: "still",
   },
 } as const satisfies Record<StatusKind, StatusView>;
 
-/** The Alert over a failed track's screen. Retry is offered where pressing it can help. */
+/** Whether the views print times. False with no track and after a failure, when every time readout shows --:--. */
+export function timesKnown(state: PlayerState): boolean {
+  return state.current !== null && STATUS_VIEW[state.status.kind].times;
+}
+
+/** The card's Alert over a failed track's screen. `retry` turns the transport's center key to Retry where pressing it can help. */
 export const FAILURE = {
   load: {
     title: "Couldn't load the track",
@@ -146,7 +142,7 @@ export const FAILURE = {
 
 /**
  * The live region's sentence. Loading, playing, and paused share "Now
- * playing <title>", so pause and resume stay quiet and a track change speaks
+ * playing <title>.", so pause and resume stay quiet and a track change speaks
  * once. A failure says the track couldn't load and never that it isn't
  * audio, since Chromium reports a 404, a host without CORS, and an
  * undecodable file the same way. Empty when there is nothing to say.
@@ -162,7 +158,7 @@ export function announcement(status: WavePlayerStatus): string {
     case "loading":
     case "playing":
     case "paused":
-      return `Now playing ${title}`;
+      return `Now playing ${title}.`;
     case "blocked":
       return `Press Play to hear ${title}.`;
     case "ended":

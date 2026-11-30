@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
-import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
+import {
+  Toggle as TogglePrimitive,
+  ToggleGroup as ToggleGroupPrimitive,
+} from "@ui-sdk/react/toggle";
 import { type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
@@ -32,8 +34,9 @@ function ToggleGroup({
   style,
   children,
   ...props
-}: ToggleGroupPrimitive.Props &
+}: Omit<React.ComponentProps<typeof ToggleGroupPrimitive>, "children"> &
   VariantProps<typeof toggleVariants> & {
+    children?: React.ReactNode;
     spacing?: number;
     orientation?: "horizontal" | "vertical";
     /** Values by default. "label" keeps the size and takes --font-label. */
@@ -41,11 +44,9 @@ function ToggleGroup({
   }) {
   return (
     <ToggleGroupPrimitive
-      data-slot="toggle-group"
       data-variant={variant}
       data-size={size}
       data-spacing={spacing}
-      data-orientation={orientation}
       orientation={orientation}
       style={(state) =>
         ({
@@ -74,12 +75,12 @@ function ToggleGroupItem({
   variant = "default",
   size = "default",
   ...props
-}: TogglePrimitive.Props & VariantProps<typeof toggleVariants>) {
+}: React.ComponentProps<typeof TogglePrimitive> &
+  VariantProps<typeof toggleVariants>) {
   const context = React.useContext(ToggleGroupContext);
 
   return (
     <TogglePrimitive
-      data-slot="toggle-group-item"
       data-variant={context.variant || variant}
       data-size={context.size || size}
       data-spacing={context.spacing}
@@ -87,7 +88,7 @@ function ToggleGroupItem({
         // Group values are type-pixel. The variant sorts the role after
         // toggleVariants' text sizes and font-medium, which cn() cannot
         // merge with a type role.
-        "shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 focus:z-10 focus-visible:z-10 in-data-[slot=toggle-group]:type-pixel group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-horizontal/toggle-group:data-[spacing=0]:not-first:-ml-px group-data-vertical/toggle-group:data-[spacing=0]:not-first:-mt-px group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-none group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-none group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-none group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-none data-[spacing=0]:hover:z-[1] data-[spacing=0]:focus-visible:z-10! data-[spacing=0]:aria-pressed:z-[2]",
+        "shrink-0 group-data-[spacing=0]/toggle-group:rounded-none group-data-[spacing=0]/toggle-group:px-2 focus-visible:z-10 in-data-[slot=toggle-group]:type-pixel group-data-[spacing=0]/toggle-group:has-data-[icon=inline-end]:pr-1.5 group-data-[spacing=0]/toggle-group:has-data-[icon=inline-start]:pl-1.5 group-data-horizontal/toggle-group:data-[spacing=0]:not-first:-ml-px group-data-vertical/toggle-group:data-[spacing=0]:not-first:-mt-px group-data-horizontal/toggle-group:data-[spacing=0]:first:rounded-l-none group-data-vertical/toggle-group:data-[spacing=0]:first:rounded-t-none group-data-horizontal/toggle-group:data-[spacing=0]:last:rounded-r-none group-data-vertical/toggle-group:data-[spacing=0]:last:rounded-b-none data-[spacing=0]:hover:z-[1] data-[spacing=0]:focus-visible:z-10! data-[spacing=0]:aria-pressed:z-[2]",
         toggleVariants({
           variant: context.variant || variant,
           size: context.size || size,

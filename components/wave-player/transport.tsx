@@ -10,7 +10,12 @@
  * may pass to Button.
  */
 
-import type { KeyboardEvent, ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import {
   ArrowClockwiseIcon,
   PauseIcon,
@@ -31,7 +36,7 @@ import {
 import { spaceToggles } from "./keys";
 import { hasNext, type PlayerCommand, type PlayerState } from "./model";
 import type { Playhead } from "./playhead";
-import { STATUS_VIEW, type StatusView } from "./status-view";
+import { FAILURE, STATUS_VIEW, type StatusView } from "./status-view";
 
 /** What every view renders from. The provider's views fill it from the store; the states workbench from fixtures. */
 export type ViewInput = {
@@ -76,6 +81,7 @@ export function PlayerRegion({
       aria-label="Music player"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- The region takes focus so Space reaches it; every control inside keeps Space for itself.
       tabIndex={0}
+      data-player-region=""
       onKeyDown={onKeyDown}
       data-status={statusAttribute(state)}
       data-track={state.current?.track.id}
@@ -88,17 +94,22 @@ export function PlayerRegion({
 
 export type TransportSize = "card" | "mini" | "bar";
 
-/** Raised keys keep a gap, so each one's key line and drop read on their own. */
+/**
+ * Raised keys keep a gap, so each one's key line and drop read on their own.
+ * Under a coarse pointer every row and key grows to 44px.
+ */
 const ROW = {
-  card: "h-10 gap-2",
-  mini: "h-8 gap-2",
-  bar: "h-9 gap-1",
+  card: "h-10 gap-2 pointer-coarse:h-11",
+  mini: "h-8 gap-2 pointer-coarse:h-11",
+  bar: "h-9 gap-1 pointer-coarse:h-11",
 } as const satisfies Record<TransportSize, string>;
 
 /**
  * Previous, play or pause, and next. Next is disabled on the last track and
- * everything is disabled without tracks. A failure disables nothing, so a
- * person can retry or move on.
+ * everything is disabled without tracks. A failure leaves Previous and Next
+ * on, so a person can move on, and Retry on where pressing it can help.
+ * When a failure disables the main key while it has focus, such as No Web
+ * Audio, focus moves to the player region, so it never drops to the page.
  */
 export function Transport({
   state,
@@ -114,6 +125,22 @@ export function Transport({
   const empty = state.current === null;
   const large = size === "bar";
 
+  const noRetry =
+    state.status.kind === "failed" && !FAILURE[state.status.reason].retry;
+
+  const mainDisabled = empty || noRetry;
+  const mainKey = useRef<HTMLButtonElement>(null);
+
+  // A disabled button can't hold focus: Chrome keeps it on the key until
+  // the next frame, then moves it to the page body. Right after the commit
+  // that disables the key, focus is still there, so hand it to the player.
+  useLayoutEffect(() => {
+    const key = mainKey.current;
+
+    if (mainDisabled && key && document.activeElement === key)
+      key.closest<HTMLElement>("[data-player-region]")?.focus();
+  }, [mainDisabled]);
+
   return (
     <div
       className={cn("flex items-center justify-center", ROW[size], className)}
@@ -124,7 +151,7 @@ export function Transport({
             <Button
               variant="secondary"
               size={large ? "icon-lg" : "icon"}
-              className={large ? undefined : "w-9"}
+              className={cn(!large && "w-9", "pointer-coarse:size-11")}
               aria-label="Previous track"
               disabled={empty}
               onClick={() => onCommand({ type: "previous" })}
@@ -140,9 +167,10 @@ export function Transport({
           render={
             <Button
               size={large ? "icon-lg" : "icon"}
-              className={large ? "w-10" : "w-11"}
+              className={cn(large ? "w-10" : "w-11", "pointer-coarse:size-11")}
               aria-label={view.label}
-              disabled={empty}
+              ref={mainKey}
+              disabled={mainDisabled}
               onClick={() => onCommand({ type: "toggle" })}
             />
           }
@@ -160,7 +188,7 @@ export function Transport({
             <Button
               variant="secondary"
               size={large ? "icon-lg" : "icon"}
-              className={large ? undefined : "w-9"}
+              className={cn(!large && "w-9", "pointer-coarse:size-11")}
               aria-label="Next track"
               disabled={!hasNext(state)}
               onClick={() => onCommand({ type: "next" })}
