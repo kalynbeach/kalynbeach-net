@@ -9,7 +9,7 @@ This site uses my `Kevelle` design system, which I'm building in my kkb monorepo
 - [Next.js](https://nextjs.org) 16.4 with the App Router, React 19.3, and the React Compiler
 - TypeScript 7, the native compiler
 - Tailwind CSS 4
-- Kevelle components, blocks, and styles, installed from the kkb [shadcn](https://ui.shadcn.com) registry at `registry.kkb.systems`. They're built on [Base UI](https://base-ui.com) and use [Phosphor](https://phosphoricons.com) icons.
+- Kevelle components, blocks, and styles, installed from the kkb [shadcn](https://ui.shadcn.com) registry at `registry.kkb.systems`. They're built on [ui-sdk](https://github.com/vercel-labs/ui) and use [Phosphor](https://phosphoricons.com) icons.
 - MDX for page content, through `@next/mdx`
 - [Convex](https://www.convex.dev) for data and audio file storage
 - [Clerk](https://clerk.com) for sign-in

@@ -13,7 +13,7 @@ Kalyn writes all site copy. Page copy lives in `content/*.mdx`, and each file's 
 These paths are installed from the `@kkb` shadcn registry in `components.json`. Their source is the `kalynbeach/kkb` repository:
 
 - `components/ui/`, `components/wave-player/`, and `components/waveform/`
-- `lib/audio/`, `lib/phosphor/`, `lib/scope/`, and `lib/accessible-name.ts`
+- `lib/audio/`, `lib/screen/`, `lib/scope/`, and `lib/accessible-name.ts`
 - `app/kevelle/kevelle.css` and `app/kevelle/typeset.css`
 - `scripts/kevelle-fonts.ts`
 
@@ -24,6 +24,10 @@ To change one of these files, change it in kkb. After the kkb change merges, rei
 3. Set `cn` back to `^0.5.0` in `package.json` and restore `bun.lock`. The registry writes an older `cn`.
 
 Comments in these files cite kkb paths such as `tools/aura.ts`. Those paths exist in kkb, so leave the comments as they are. The site's own tokens and styles go in `app/globals.css`.
+
+## ui-sdk
+
+Kevelle components are built on [ui-sdk](https://github.com/vercel-labs/ui). Before you write or change UI that uses it, read the skill in `.agents/skills/ui-sdk/` and the docs in `node_modules/@ui-sdk/react/docs/llms.txt`.
 
 ## Convex
 
@@ -46,7 +50,7 @@ Production serves only published pages and drops every `<Draft>` block. Vercel p
 
 ## Fonts
 
-`scripts/kevelle-fonts.ts` downloads the licensed ABC Areal, TX-02, and Timeless Serif files into `public/fonts/` before `dev` and `build`. Their licenses forbid committing them to a public repository, and `.gitignore` keeps them out of git. Keep the files, their license numbers, and any token out of commits, PRs, and issues.
+`scripts/kevelle-fonts.ts` downloads the licensed ABC Areal and TX-02 files into `public/fonts/` before `dev` and `build`. Their licenses forbid committing them to a public repository, and `.gitignore` keeps them out of git. Keep the files, their license numbers, and any token out of commits, PRs, and issues.
 
 ## Checks
 
