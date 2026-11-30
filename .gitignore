@@ -30,8 +30,9 @@ next-env.d.ts
 # clerk configuration (can include secrets)
 /.clerk/
 
-# restricted Kevelle fonts
+# restricted Kevelle fonts (keep timeless-serif while stale copies may remain in older checkouts)
 /public/fonts/abc-areal/
+/public/fonts/timeless-serif/
 /public/fonts/tx-02/
 
 # verification runs (.agents/skills/verify-kalynbeach-net)
