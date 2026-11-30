@@ -10,7 +10,7 @@ export const desktopMedia = "(width >= 75rem)";
 /** The three sections at 1200px and up; the top bar, sheet and player bar below. */
 export type Layout = "desktop" | "narrow";
 
-/** The player views that draw the frame, view-transition name `wave-player`. The Library has none. */
+/** The player views that draw the frame, view-transition name `wave-player`. The Playlist has none. */
 export type Frame = "card" | "mini" | "bar";
 
 /**
@@ -45,7 +45,7 @@ export type Placement =
 /**
  * Where the stage, the static mark and the player's one frame go. The
  * shell renders these from what this returns and decides none of them
- * itself. The card brings the Library with it.
+ * itself. The card brings the Playlist with it.
  *
  * `active` is useWavePlayer().active: from the first play until the last
  * track ends, pauses included. The card stays on Sound whatever playback

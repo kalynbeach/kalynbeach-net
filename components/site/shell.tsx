@@ -65,13 +65,13 @@ import {
   WavePlayerCard,
   WavePlayerMini,
   WavePlayerProvider,
-  WavePlayerTracks,
+  WavePlayerPlaylist,
   useWavePlayer,
   type WavePlayerTrack,
 } from "@/components/wave-player/wave-player";
 import {
   CardSkeleton,
-  LibrarySkeleton,
+  PlaylistSkeleton,
 } from "@/components/site/player-skeleton";
 import { Identity, NavSheet, NavTree } from "@/components/site/nav";
 import { PageHeader } from "@/components/site/page-header";
@@ -198,7 +198,7 @@ function Sections({
   const controlsShown = placement.stage && layout === "desktop";
   const controls = useWaveformControls(controlsShown);
   // What the rail holds, top to bottom: the mini player and the open
-  // waveform controls, or Sound's Library. The controls' state closes only
+  // waveform controls, or Sound's Playlist. The controls' state closes only
   // in an effect after they unmount, so it counts only while they render.
   const railHolds =
     (controlsShown && controls.state.panel.kind === "open") ||
@@ -236,8 +236,8 @@ function Sections({
   });
 
   return (
-    // .root (Kevelle) isolates the page, so Base UI portals stack predictably.
-    // It is also the container the geometry measures (cqi).
+    // .root (Kevelle) isolates the page. It is also the container the
+    // geometry measures (cqi).
     <div className="root @container">
       {/* First in the tab order, ahead of the sidebar's nav. Hidden until focused. */}
       <a
@@ -336,7 +336,7 @@ function Sections({
           {page?.title && <PageHeader title={page.title} />}
           {children}
           {sound && (
-            // Below 1200px the Library follows the card; on desktop it is in the rail.
+            // Below 1200px the Playlist follows the card; on desktop it is in the rail.
             <div className="desktop:contents flex flex-col items-center gap-5">
               {/* kevelle/wave-player's card fills this box up to 340px. */}
               <div
@@ -346,7 +346,7 @@ function Sections({
                 {playerReady ? <WavePlayerCard /> : <CardSkeleton />}
               </div>
               <div className="desktop:hidden w-full">
-                {playerReady ? <WavePlayerTracks /> : <LibrarySkeleton />}
+                {playerReady ? <WavePlayerPlaylist /> : <PlaylistSkeleton />}
               </div>
             </div>
           )}
@@ -387,12 +387,12 @@ function Sections({
             {sound && (
               <div
                 data-slot="rail-library"
-                // The block's Library header is a 52 row that centers its
-                // label, so the label's cap top sits 23 below the row's top.
-                // This lifts it onto the top line.
-                className="-mt-5.75"
+                // The block's Playlist header is a 52 row that centers its
+                // title, so the title's cap top sits about 22 below the row's
+                // top. This lifts it onto the top line.
+                className="-mt-5.5"
               >
-                {playerReady ? <WavePlayerTracks /> : <LibrarySkeleton />}
+                {playerReady ? <WavePlayerPlaylist /> : <PlaylistSkeleton />}
               </div>
             )}
           </aside>

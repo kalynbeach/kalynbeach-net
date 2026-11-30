@@ -12,9 +12,12 @@
  * started and solid at the playhead. Unplayed ones are a dither-50 pattern
  * in faint-foreground, the slider track's treatment. Until the track has
  * peaks, a flat dithered groove stands in for the bars, its played part
- * split into the same steps. A playhead mark at the split takes the Slider
- * thumb's ring on hover, focus, and drag, and its glow in dark, so focus
- * shows where the position is rather than around the whole waveform.
+ * split into the same steps. A playhead mark at the split shows on hover,
+ * takes the Slider thumb's ring on focus and drag, and its glow in dark, so
+ * focus shows where the position is rather than around the whole waveform.
+ * Keyboard focus adds aura-focus outside the ring. The range input is
+ * invisible, so under forced colors, which drop both, the mark and the mini
+ * player's band draw the focus outline in its place.
  *
  * The mini player's line is the thin Kevelle Progress, the bar's progress
  * line, under a 24px band that takes the pointer. Keyboard focus rings the
@@ -53,7 +56,7 @@ import {
 import { usePlayhead } from "./playhead";
 import { ProgressLine } from "./progress-line";
 import { Elapsed, Remaining } from "./readouts";
-import { STATUS_VIEW } from "./status-view";
+import { STATUS_VIEW, timesKnown } from "./status-view";
 import type { ViewInput } from "./transport";
 
 /**
@@ -147,7 +150,7 @@ function useSeekSlider({ state, playhead, onCommand }: ViewInput) {
     className: "absolute inset-0 size-full opacity-0",
   } as const satisfies ComponentProps<"input">;
 
-  return { duration, known: view.times, preview, disabled, input };
+  return { duration, known: timesKnown(state), preview, disabled, input };
 }
 
 /**
@@ -283,7 +286,7 @@ export function SeekLine(props: ViewInput) {
   const slider = useSeekSlider(props);
 
   return (
-    <div className="has-focus-visible:ring-ring relative flex h-6 items-center has-focus-visible:ring-2">
+    <div className="has-focus-visible:ring-ring has-focus-visible:aura-focus relative flex h-6 items-center has-focus-visible:ring-2 has-focus-visible:outline-hidden">
       <ProgressLine
         playhead={props.playhead}
         duration={slider.known ? slider.duration : null}
@@ -297,7 +300,11 @@ export function SeekLine(props: ViewInput) {
 /** The no-peaks groove's height, the Slider track's 4px. */
 const GROOVE = 4;
 
-/** The playhead mark. Blocks set no inline styles, so an empty SVG's width attribute places it. */
+/**
+ * The playhead mark. Blocks set no inline styles, so an empty SVG's width
+ * attribute places it. It fades in on hover, and appears at once with its
+ * ring on keyboard focus, since focus rings change at once.
+ */
 function Mark({ x }: { readonly x: number }) {
   return (
     <div
@@ -305,7 +312,7 @@ function Mark({ x }: { readonly x: number }) {
       className="pointer-events-none absolute inset-0 flex"
     >
       <svg width={x} height={1} className="shrink-0" />
-      <span className="bg-signal text-signal ring-ring dark:group-has-focus-visible/seek:glow dark:group-data-dragging/seek:glow h-full w-0.5 shrink-0 opacity-0 transition group-hover/seek:opacity-100 group-has-focus-visible/seek:opacity-100 group-has-focus-visible/seek:ring-2 group-data-dragging/seek:opacity-100 group-data-dragging/seek:ring-2" />
+      <span className="bg-signal text-signal ring-ring group-has-focus-visible/seek:aura-focus dark:group-has-focus-visible/seek:glow dark:group-data-dragging/seek:glow h-full w-0.5 shrink-0 opacity-0 transition-opacity group-hover/seek:opacity-100 group-has-focus-visible/seek:opacity-100 group-has-focus-visible/seek:ring-2 group-has-focus-visible/seek:outline-hidden group-has-focus-visible/seek:transition-none group-data-dragging/seek:opacity-100 group-data-dragging/seek:ring-2" />
     </div>
   );
 }

@@ -6,7 +6,6 @@ export default function SiteSignIn() {
   return (
     <Button
       render={<Link href={signIn.route} />}
-      nativeButton={false}
       variant="outline"
       size="sm"
       className="font-mono"

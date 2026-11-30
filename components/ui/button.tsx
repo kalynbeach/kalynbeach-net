@@ -1,22 +1,27 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button";
+import * as React from "react";
+import {
+  mergeProps,
+  renderElement,
+  type RenderProp,
+} from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-none border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-none border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,translate] select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden focus-visible:aura-focus not-in-data-[slot=button-group]:active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:not-focus-visible:ring-destructive/20 dark:aria-invalid:not-focus-visible:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "border-primary bg-primary alloy-raised text-primary-foreground hover:border-primary-hover hover:bg-primary-hover",
+          "border-transparent bg-primary alloy-raised bg-clip-border bg-no-repeat bg-origin-padding text-primary-foreground hover:bg-primary-hover aria-expanded:bg-primary-hover",
         outline:
-          "border-border bg-background alloy-raised text-foreground hover:border-input hover:alloy-lit aria-expanded:border-input aria-expanded:alloy-lit",
+          "border-border bg-background alloy-raised text-foreground hover:alloy-hover aria-expanded:alloy-hover",
         secondary:
-          "border-border bg-secondary alloy-raised text-secondary-foreground hover:border-input hover:alloy-lit aria-expanded:border-input aria-expanded:alloy-lit",
+          "border-border bg-secondary alloy-raised text-secondary-foreground hover:alloy-hover aria-expanded:alloy-hover",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
+          "hover:alloy-ghost hover:text-foreground data-open:aria-[haspopup]:alloy-ghost data-open:aria-[haspopup]:text-foreground",
         destructive:
-          "border-destructive bg-destructive alloy-raised text-destructive-foreground hover:border-destructive-hover hover:bg-destructive-hover focus-visible:border-destructive focus-visible:ring-destructive/30",
+          "border-transparent bg-destructive alloy-raised bg-clip-border bg-no-repeat bg-origin-padding text-destructive-foreground hover:bg-destructive-hover aria-expanded:bg-destructive-hover",
         link: "text-link link-underline hover:underline",
       },
       size: {
@@ -44,15 +49,31 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  render,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
-  return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
+}: React.ComponentProps<"button"> & {
+  render?: RenderProp;
+} & VariantProps<typeof buttonVariants>) {
+  // A native button, not ui-sdk's Button part. Triggers and closes render as
+  // Button, and a second part on their element would replace their data-slot.
+  return renderElement(
+    "button",
+    mergeProps(
+      {
+        "data-slot": "button",
+        type: rendersNonButton(render) ? undefined : "button",
+        className: cn(buttonVariants({ variant, size, className })),
+      },
+      props
+    ),
+    render
   );
+}
+
+// A link or other element takes no `type`; a render function can't be inspected.
+function rendersNonButton(render: RenderProp | undefined) {
+  if (!render) return false;
+  return !React.isValidElement(render) || render.type !== "button";
 }
 
 export { Button, buttonVariants };

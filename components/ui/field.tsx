@@ -1,26 +1,36 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import { Field as FieldPrimitive } from "@base-ui/react/field";
+import {
+  Field as FieldPrimitive,
+  FieldDescription as FieldDescriptionPrimitive,
+  FieldError as FieldErrorPrimitive,
+  FieldLabel as FieldLabelPrimitive,
+  FieldLegend as FieldLegendPrimitive,
+  FieldSet as FieldSetPrimitive,
+} from "@ui-sdk/react/field";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
-import { Label } from "@/components/ui/label";
+import { labelClasses } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 
 /*
- * Field is Base UI's Field.Root, so labels, descriptions, and errors inside it
- * link to Base UI controls (Input, Checkbox, Switch, Select, and so on) through
- * htmlFor and aria-describedby. Base UI's parts throw outside Field.Root, and
- * shadcn also places descriptions in a FieldSet and labels around a Field, so
- * outside a Field these parts render plain elements.
+ * Field is ui-sdk's Field, so its label, description, and error link to the
+ * ui-sdk control inside it (Input, Checkbox, Switch, Select, and so on)
+ * through htmlFor and aria-describedby. ui-sdk's label and description also
+ * work where shadcn places them outside a Field, around a Field or in a
+ * FieldSet, but its error renders nothing there, so FieldError falls back to
+ * a plain element.
  */
 const FieldContext = createContext(false);
 
-function FieldSet({ className, ...props }: React.ComponentProps<"fieldset">) {
+function FieldSet({
+  className,
+  ...props
+}: React.ComponentProps<typeof FieldSetPrimitive>) {
   return (
-    <fieldset
-      data-slot="field-set"
+    <FieldSetPrimitive
       className={cn(
         "flex flex-col gap-4 has-[>[data-slot=checkbox-group]]:gap-3 has-[>[data-slot=radio-group]]:gap-3",
         className
@@ -34,10 +44,11 @@ function FieldLegend({
   className,
   variant = "legend",
   ...props
-}: React.ComponentProps<"legend"> & { variant?: "legend" | "label" }) {
+}: React.ComponentProps<typeof FieldLegendPrimitive> & {
+  variant?: "legend" | "label";
+}) {
   return (
-    <legend
-      data-slot="field-legend"
+    <FieldLegendPrimitive
       data-variant={variant}
       className={cn(
         "mb-1.5 data-[variant=label]:type-label data-[variant=legend]:text-base data-[variant=legend]:font-medium",
@@ -84,12 +95,12 @@ function Field({
   // oxlint-disable-next-line kkb/no-clobbered-props -- Field orientation is a layout variant on the group, not a primitive prop. (expires 2027-04-22, approved: Kalyn)
   orientation = "vertical",
   ...props
-}: FieldPrimitive.Root.Props & VariantProps<typeof fieldVariants>) {
+}: React.ComponentProps<typeof FieldPrimitive> &
+  VariantProps<typeof fieldVariants>) {
   return (
     <FieldContext.Provider value={true}>
-      <FieldPrimitive.Root
+      <FieldPrimitive
         role="group"
-        data-slot="field"
         data-orientation={orientation}
         className={cn(fieldVariants({ orientation }), className)}
         {...props}
@@ -114,27 +125,21 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
 function FieldLabel({
   className,
   ...props
-}: React.ComponentProps<typeof Label>) {
-  const label = (
-    <Label
-      data-slot="field-label"
+}: React.ComponentProps<typeof FieldLabelPrimitive>) {
+  return (
+    <FieldLabelPrimitive
       className={cn(
+        labelClasses,
         // A field's label is a type-label name, except around a choice card,
         // whose FieldTitle and FieldDescription keep ABC Areal. The variant
         // also sorts the role after Label's text-sm and font-medium, which
         // cn() cannot merge with a type role.
-        "group/field-label peer/field-label flex w-fit gap-2 leading-snug not-has-[>[data-slot=field]]:type-label group-data-disabled/field:opacity-50 has-data-checked:border-primary/30 has-data-checked:bg-primary/5 has-[>[data-slot=field]]:rounded-none has-[>[data-slot=field]]:border has-[>[data-slot=field]]:not-has-[:disabled,[data-disabled]]:hover:bg-muted/50 has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-2 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring *:data-[slot=field]:p-2.5 dark:has-data-checked:border-primary/20 dark:has-data-checked:bg-primary/10",
+        "group/field-label peer/field-label flex w-fit gap-2 leading-snug not-has-[>[data-slot=field]]:type-label group-data-disabled/field:opacity-50 has-[>[data-slot=field]]:rounded-none has-[>[data-slot=field]]:border has-[>[data-slot=field]]:transition-[color,background-color] has-[>[data-slot=field]]:not-has-data-checked:not-has-[:disabled,[data-disabled]]:hover:alloy-ghost has-[>[data-slot=field]]:has-data-checked:border-primary has-[>[data-slot=field]]:has-data-checked:bg-secondary has-[>[data-slot=field]]:has-data-checked:alloy-raised has-[>[data-slot=field]]:has-[:focus-visible]:border-ring has-[>[data-slot=field]]:has-[:focus-visible]:ring-2 has-[>[data-slot=field]]:has-[:focus-visible]:ring-ring has-[>[data-slot=field]]:has-[:focus-visible]:aura-focus *:data-[slot=field]:p-2.5",
         "has-[>[data-slot=field]]:w-full has-[>[data-slot=field]]:flex-col",
         className
       )}
       {...props}
     />
-  );
-
-  return useContext(FieldContext) ? (
-    <FieldPrimitive.Label render={label} />
-  ) : (
-    label
   );
 }
 
@@ -151,24 +156,20 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
-  const description = (
-    <p
-      data-slot="field-description"
+function FieldDescription({
+  className,
+  ...props
+}: React.ComponentProps<typeof FieldDescriptionPrimitive>) {
+  return (
+    <FieldDescriptionPrimitive
       className={cn(
         "text-left text-sm leading-normal font-normal text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
-        "[&>a]:underline [&>a]:underline-offset-4 [&>a:hover]:text-primary",
+        "[&>a]:text-link [&>a]:underline [&>a]:link-underline",
         className
       )}
       {...props}
     />
-  );
-
-  return useContext(FieldContext) ? (
-    <FieldPrimitive.Description render={description} />
-  ) : (
-    description
   );
 }
 
@@ -242,19 +243,18 @@ function FieldError({
     return null;
   }
 
-  const error = (
-    <div
-      role="alert"
-      data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
-      {...props}
-    >
+  const classes = cn("text-sm font-normal text-destructive", className);
+
+  // match keeps shadcn behavior: the error shows whenever it has content.
+  return inField ? (
+    <FieldErrorPrimitive match role="alert" className={classes} {...props}>
+      {content}
+    </FieldErrorPrimitive>
+  ) : (
+    <div role="alert" data-slot="field-error" className={classes} {...props}>
       {content}
     </div>
   );
-
-  // match keeps shadcn behavior: the error shows whenever it has content.
-  return inField ? <FieldPrimitive.Error match render={error} /> : error;
 }
 
 export {

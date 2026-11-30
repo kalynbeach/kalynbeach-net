@@ -1,4 +1,4 @@
-import type { PhosphorLook, Rgb, ScreenPresetId, TraceColor } from "./types";
+import type { ScreenLook, Rgb, ScreenPresetId, TraceColor } from "./types";
 
 export type ScreenPreset = {
   readonly id: ScreenPresetId;
@@ -96,7 +96,7 @@ export const LOOK_LIMITS = {
  * The predecessor's Circle preset look, on its own opaque screen at full
  * resolution. HDR is off so the default look holds on HDR displays too.
  */
-export const DEFAULT_LOOK: PhosphorLook = {
+export const DEFAULT_LOOK: ScreenLook = {
   screen: "p31",
   beam: "line",
   persistence: 64,
@@ -123,7 +123,7 @@ function within(value: number, limit: Limit, fallback: number) {
  * Clamps every numeric field into LOOK_LIMITS, drops traces past MAX_TRACES,
  * and drops a referenceSize that is not a finite positive number.
  */
-export function clampLook(look: PhosphorLook): PhosphorLook {
+export function clampLook(look: ScreenLook): ScreenLook {
   const { referenceSize, ...fields } = look;
   const [first, ...rest] = look.traces;
 

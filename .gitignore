@@ -32,7 +32,6 @@ next-env.d.ts
 
 # restricted Kevelle fonts
 /public/fonts/abc-areal/
-/public/fonts/timeless-serif/
 /public/fonts/tx-02/
 
 # verification runs (.agents/skills/verify-kalynbeach-net)

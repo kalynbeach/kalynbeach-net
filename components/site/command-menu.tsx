@@ -8,6 +8,7 @@ import {
   CommandDialog,
   CommandEmpty,
   CommandGroup,
+  CommandGroupLabel,
   CommandInput,
   CommandItem,
   CommandList,
@@ -32,29 +33,65 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
-      <Command>
-        <CommandInput placeholder="Go to a page" />
-        <CommandList>
-          <CommandEmpty>No page matches.</CommandEmpty>
-          {sections.map((section) => (
-            <CommandGroup key={section} heading={section}>
-              {commandItems
-                .filter((item) => item.section === section)
-                .map((item) => (
-                  <CommandItem
-                    key={item.href}
-                    onSelect={() => {
-                      setOpen(false);
-                      router.push(item.href);
-                    }}
-                  >
-                    {item.label}
-                  </CommandItem>
-                ))}
-            </CommandGroup>
-          ))}
-        </CommandList>
-      </Command>
+      <Palette
+        onPick={(href) => {
+          setOpen(false);
+          router.push(href);
+        }}
+        onClose={() => setOpen(false)}
+      />
     </CommandDialog>
+  );
+}
+
+/**
+ * The search field and its results. The dialog unmounts its closed content,
+ * so the query clears each time the palette opens.
+ */
+function Palette({
+  onPick,
+  onClose,
+}: {
+  onPick: (href: string) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState("");
+
+  return (
+    <Command
+      query={query}
+      onQueryChange={(next, details) => {
+        // Command clears a query on Escape and keeps the key from the dialog.
+        // Close the palette on the first Escape instead, query or not.
+        if (details.reason === "escape-key") {
+          details.cancel();
+          onClose();
+        } else {
+          setQuery(next);
+        }
+      }}
+      onAction={onPick}
+    >
+      <CommandInput aria-label="Go to a page" placeholder="Go to a page" />
+      <CommandEmpty>No page matches.</CommandEmpty>
+      <CommandList>
+        {sections.map((section) => (
+          <CommandGroup key={section}>
+            <CommandGroupLabel>{section}</CommandGroupLabel>
+            {commandItems
+              .filter((item) => item.section === section)
+              .map((item) => (
+                <CommandItem
+                  key={item.href}
+                  value={item.href}
+                  label={item.label}
+                >
+                  {item.label}
+                </CommandItem>
+              ))}
+          </CommandGroup>
+        ))}
+      </CommandList>
+    </Command>
   );
 }

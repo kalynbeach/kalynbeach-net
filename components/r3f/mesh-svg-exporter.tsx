@@ -15,7 +15,8 @@ import {
   useWebGLAvailability,
 } from "@/components/r3f/scene";
 
-type MeshType = "sphere" | "torus" | "box";
+const MESH_TYPES = ["sphere", "torus", "box"] as const;
+type MeshType = (typeof MESH_TYPES)[number];
 
 /** onCapture gets null when a capture fails, so the exporter can stop waiting and retry. */
 function MeshCapture({
@@ -141,9 +142,12 @@ export default function MeshSVGExporter() {
     setTimeout(() => captureMethodRef.current?.(), 100);
   }
 
-  function handleMeshTypeChange(value: string) {
+  // Kevelle's RadioGroup reports a plain string, or null with no choice.
+  function handleMeshTypeChange(value: string | null) {
+    const next = MESH_TYPES.find((type) => type === value);
+    if (!next) return;
     setIsLoading(true);
-    setMeshType(value as MeshType);
+    setMeshType(next);
   }
 
   return (

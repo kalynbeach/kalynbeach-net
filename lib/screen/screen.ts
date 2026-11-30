@@ -11,8 +11,8 @@ import type { AcquireRenderer, Renderer, RendererLoss } from "./renderer";
 import type {
   Backend,
   PauseReason,
-  PhosphorLook,
-  PhosphorScreen,
+  ScreenLook,
+  Screen,
   Producer,
   ScreenError,
   ScreenStatus,
@@ -68,14 +68,14 @@ const sameTraces = (a: readonly TraceColor[], b: readonly TraceColor[]) =>
  * The screen returns "starting" and changes status only after it returns,
  * so a caller that subscribes right away sees every change.
  */
-export function createPhosphorScreen(
+export function createScreen(
   canvas: HTMLCanvasElement,
   init: {
-    readonly look: PhosphorLook;
+    readonly look: ScreenLook;
     readonly produce: Producer;
     readonly backend?: Backend | "auto";
   }
-): PhosphorScreen {
+): Screen {
   let look = clampLook(init.look);
   let produce = init.produce;
   let phase: Phase = { kind: "starting" };
@@ -219,7 +219,7 @@ export function createPhosphorScreen(
 
       needsComposite = false;
     } catch (error) {
-      console.error("[kevelle/phosphor]", error);
+      console.error("[kevelle/screen]", error);
       fail({
         kind: "init-failed",
         message: error instanceof Error ? error.message : String(error),
@@ -441,7 +441,7 @@ export function createPhosphorScreen(
     },
     snapshot() {
       if (phase.kind !== "ready")
-        return Promise.reject(new Error("The phosphor screen is not running."));
+        return Promise.reject(new Error("The screen is not running."));
       phase.renderer.composite(pack(0, DEFAULT_POINT_DURATION));
 
       // toBlob reads the drawing buffer now, in the task that composited it.
