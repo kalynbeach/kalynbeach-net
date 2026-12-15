@@ -5,7 +5,7 @@ import { desktopMedia, place, type Layout, type Placement } from "@/lib/layout";
 import { resolve, routes } from "@/lib/site";
 
 const css = readFileSync(
-  join(import.meta.dirname, "../app/globals.css"),
+  join(import.meta.dirname, "../../app/globals.css"),
   "utf8"
 );
 const token = css.match(/--breakpoint-desktop:\s*([^;]+);/)?.[1].trim();
@@ -24,7 +24,7 @@ describe("desktop breakpoint", () => {
 });
 
 describe("spacing tokens", () => {
-  const root = join(import.meta.dirname, "..");
+  const root = join(import.meta.dirname, "../..");
   const defined = new Set(
     ["app/globals.css", "app/kevelle/kevelle.css", "app/kevelle/typeset.css"]
       .map((file) => readFileSync(join(root, file), "utf8"))
@@ -39,7 +39,7 @@ describe("spacing tokens", () => {
         .filter((file) => /\.tsx?$/.test(file))
         .map((file) => join(dir, file))
     )
-    .filter((file) => !installed.test(file))
+    .filter((file) => !installed.test(file) && !file.includes("/tests/"))
     .map((file) => [file, readFileSync(join(root, file), "utf8")] as const);
 
   // A class that reads a removed token compiles to an invalid declaration,

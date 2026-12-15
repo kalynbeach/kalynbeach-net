@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
       process.env.VERCEL_ENV === "production" ? "true" : "false",
   },
   redirects() {
-    // tests/site.test.ts checks every destination here is a site map route.
+    // lib/tests/site.test.ts checks every destination here is a site map route.
     return [
       { source: "/tech", destination: "/software", permanent: false },
       {
