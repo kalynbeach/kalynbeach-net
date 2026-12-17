@@ -2,7 +2,11 @@
   "name": "kalynbeach-net",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "bun@1.4.5",
   "scripts": {
+    "verify": "bun scripts/bun-version.ts && bun run format:check && bun run lint && bun run typecheck && bun run typecheck --project convex/tsconfig.json && bun run test run",
+    "refresh:bun": "bun scripts/release.ts --refresh",
+    "kevelle:snapshot": "bun scripts/kevelle.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
@@ -12,7 +16,7 @@
     "format:check": "oxfmt --check",
     "typecheck": "tsc --noEmit --incremental false",
     "predev": "bun scripts/kevelle-fonts.ts",
-    "prebuild": "bun scripts/kevelle-fonts.ts"
+    "prebuild": "bun scripts/bun-version.ts && bun scripts/kevelle-fonts.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.15.1",

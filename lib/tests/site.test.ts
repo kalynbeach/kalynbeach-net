@@ -114,6 +114,7 @@ describe("site map and page files", () => {
     const whole = /["'`][^"'`\n]*content\/software\/[^"'`\n]*\.mdx["'`]/;
     const importers = globSync("{app,components,content,lib}/**/*.{ts,tsx,mdx}")
       .concat("mdx-components.tsx")
+      .filter((file) => !file.includes("/tests/"))
       .filter((file) => whole.test(readFileSync(file, "utf8")));
     expect(importers).toEqual(["app/software/[slug]/page.tsx"]);
   });

@@ -6,7 +6,7 @@ import { gate } from "@/lib/site";
  * The rewrite target for a 404. Next's router drops a rewrite's status,
  * so it goes to a path no route matches, which Next answers with
  * app/not-found.tsx and a 404. A `_` folder is private in the App Router,
- * and tests/site.test.ts checks that no root-level dynamic segment could
+ * and lib/tests/site.test.ts checks that no root-level dynamic segment could
  * match it.
  */
 const UNMATCHED = "/_unserved";
@@ -36,7 +36,7 @@ export const config = {
     "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
     "/(api|trpc)(.*)",
     // A slug that looks like a file, such as /software/no-such.js, still
-    // needs its 404. tests/site.test.ts checks every dynamic route is here.
+    // needs its 404. lib/tests/site.test.ts checks every dynamic route is here.
     "/software/:path*",
   ],
 };

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it } from "vitest";
 import { RuleTester } from "oxlint/plugins-dev";
-import plugin from "../../tools/oxlint/anti-slop";
+import plugin from "../anti-slop";
 
 RuleTester.describe = describe;
 RuleTester.it = it;

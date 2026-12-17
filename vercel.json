@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "bun install --frozen-lockfile",
-  "buildCommand": "bunx convex deploy --cmd 'bun run build' --preview-run 'migrations:seedPreview'"
+  "installCommand": "bun scripts/vercel.ts install",
+  "buildCommand": "bun scripts/vercel.ts build"
 }

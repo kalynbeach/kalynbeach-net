@@ -15,6 +15,6 @@ wrapper. No ESLint package is required.
 
 To update, compare the selected source files against a specific upstream commit,
 copy the files and license, update this reference, and run
-`bun run test run tests/tools`, `bun run typecheck`, and `bun run lint`.
+`bun run test run tools/oxlint/tests`, `bun run typecheck`, and `bun run lint`.
 Keep `oxlint` and `@oxlint/plugins` versions identical. This directory is excluded
 from formatting and lint fixes so upstream comparisons remain exact.

@@ -1,0 +1,6 @@
+{
+  "pilotEnabled": false,
+  "pstackEnabled": false,
+  "tier1AllowPaths": [],
+  "tier2HumanRequiredPaths": ["**"]
+}

@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { expect, it } from "vitest";
 import type { OxlintConfig } from "oxlint";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../", import.meta.url));
 
 it("keeps native and custom rules active across overrides and excludes generated files", () => {
   const directory = mkdtempSync(join(tmpdir(), "kalynbeach-lint-config-"));
