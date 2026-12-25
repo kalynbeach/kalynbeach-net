@@ -114,6 +114,32 @@ export type LookOption = {
 /** looks.list as useQueries gives it: undefined while it loads, an Error when it fails. */
 export type LooksResult = readonly AdminLook[] | Error | undefined;
 
+export type LookOptions = "loading" | "failed" | readonly LookOption[];
+
+export function trackLookOptions(
+  looks: LooksResult,
+  previous: LookOptions = "loading"
+): LookOptions {
+  if (looks === undefined) return "loading";
+  if (looks instanceof Error) return "failed";
+
+  if (
+    typeof previous !== "string" &&
+    previous.length === looks.length + 1 &&
+    looks.every(({ id, name }, index) => {
+      const option = previous[index + 1];
+      return option.value === id && option.label === name;
+    })
+  ) {
+    return previous;
+  }
+
+  return [
+    { value: null, label: PLAYER_DEFAULT },
+    ...looks.map((look) => ({ value: look.id, label: look.name })),
+  ];
+}
+
 export type TrackLookView =
   | { readonly kind: "loading" }
   | { readonly kind: "failed" }
@@ -131,15 +157,10 @@ export type TrackLookView =
  */
 export function trackLookView(
   chosen: LookId | null,
-  looks: LooksResult
+  options: LookOptions
 ): TrackLookView {
-  if (looks === undefined) return { kind: "loading" };
-  if (looks instanceof Error) return { kind: "failed" };
+  if (typeof options === "string") return { kind: options };
 
-  const options: readonly LookOption[] = [
-    { value: null, label: PLAYER_DEFAULT },
-    ...looks.map((look) => ({ value: look.id, label: look.name })),
-  ];
   const label =
     options.find((option) => option.value === chosen)?.label ?? MISSING_LOOK;
 

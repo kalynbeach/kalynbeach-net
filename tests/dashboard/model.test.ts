@@ -19,6 +19,7 @@ import {
   metadataPatch,
   parseUploadResponse,
   roundPeaks,
+  trackLookOptions,
   trackLookView,
   abandonedUpload,
   type AudioSave,
@@ -331,12 +332,41 @@ describe("trackLookView", () => {
     usedBy: [],
   });
   const looks = [look("dusk", "Dusk"), look("golden", "Golden")];
+  const choices = trackLookOptions(looks);
 
-  it("waits for the looks, and says when they failed", () => {
-    expect(trackLookView(null, undefined)).toEqual({ kind: "loading" });
-    expect(trackLookView(null, new Error("down"))).toEqual({
-      kind: "failed",
-    });
+  it("keeps the same choices across saves, publishing and usage updates", () => {
+    const updated: AdminLook[] = looks.map((item, index) => ({
+      ...item,
+      config: { gain: 2 },
+      version: 2,
+      live: index === 0,
+      usedBy: [{ id: 1, title: "Track" }],
+    }));
+
+    expect(trackLookOptions(updated, choices)).toBe(choices);
+  });
+
+  it("refreshes the choices when an id, name, position or list length changes", () => {
+    const [dusk, golden] = looks;
+    for (const next of [
+      [dusk, look("new", "Golden")],
+      [dusk, look("golden", "Gold")],
+      [golden, dusk],
+      [dusk],
+      [...looks, look("night", "Night")],
+    ]) {
+      expect(trackLookOptions(next, choices)).toEqual(trackLookOptions(next));
+    }
+  });
+
+  it("distinguishes loading, failure and a loaded list with no looks", () => {
+    const loading = trackLookOptions(undefined, choices);
+    const failed = trackLookOptions(new Error("down"), loading);
+    expect(trackLookView(null, loading)).toEqual({ kind: "loading" });
+    expect(trackLookView(null, failed)).toEqual({ kind: "failed" });
+    expect(trackLookOptions([], failed)).toEqual([
+      { value: null, label: PLAYER_DEFAULT },
+    ]);
   });
 
   const options = [
@@ -346,7 +376,7 @@ describe("trackLookView", () => {
   ];
 
   it("offers Player default first, then every look in list order", () => {
-    expect(trackLookView(null, looks)).toEqual({
+    expect(trackLookView(null, choices)).toEqual({
       kind: "ready",
       value: null,
       label: PLAYER_DEFAULT,
@@ -355,7 +385,7 @@ describe("trackLookView", () => {
   });
 
   it("names the track's look", () => {
-    expect(trackLookView("golden" as LookId, looks)).toEqual({
+    expect(trackLookView("golden" as LookId, choices)).toEqual({
       kind: "ready",
       value: "golden",
       label: "Golden",
@@ -364,7 +394,7 @@ describe("trackLookView", () => {
   });
 
   it("shows a look the list lacks as missing, and can still clear it", () => {
-    expect(trackLookView("gone" as LookId, looks)).toEqual({
+    expect(trackLookView("gone" as LookId, choices)).toEqual({
       kind: "ready",
       value: "gone",
       label: MISSING_LOOK,
