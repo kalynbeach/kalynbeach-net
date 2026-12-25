@@ -1,25 +1,22 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
-import { ConvexReactClient } from "convex/react";
+import { ClerkProvider, useAuth } from "@clerk/nextjs";
+import { shadcn } from "@clerk/ui/themes";
+import { useConvex } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
-
-const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
-
-if (!convexUrl) {
-  throw new Error("Missing NEXT_PUBLIC_CONVEX_URL");
-}
-
-const convex = new ConvexReactClient(convexUrl);
 
 export default function ConvexClerkProvider({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const convex = useConvex();
+
   return (
-    <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-      {children}
-    </ConvexProviderWithClerk>
+    <ClerkProvider appearance={{ theme: shadcn }}>
+      <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+        {children}
+      </ConvexProviderWithClerk>
+    </ClerkProvider>
   );
 }

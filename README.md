@@ -24,7 +24,9 @@ Each public page's copy lives in an MDX file in `content/`. The file's `metadata
 
 Tracks are audio files in Convex storage. A look is a saved setting for the waveform. On each request, the root layout reads the track list and the live look from Convex, in a `<Suspense>` boundary of their own, so no page waits on them. The page's HTML goes out first, and the two reads stream in behind it within 1 second. Until the track list arrives, Sound shows a skeleton of the player. In the browser, the shell then subscribes to both, so an open page picks up every upload and look change from the dashboard.
 
-Clerk signs people in, and Convex gives them roles. Everyone starts as a guest, and the site makes one configured account, mine, the admin. `proxy.ts` reads only the Clerk session, so it can't see roles. `app/(admin)/layout.tsx` and every admin Convex function check for the admin role. A signed-in guest who opens an admin page gets a 200 and an in-page redirect to `/auth/unauthorized`.
+The root layout streams a signed-in flag alongside the page. Signed-out visitors can browse public pages without loading Clerk's browser scripts. An existing session or the first visit to a route under `app/(auth)/` starts Clerk and connects it to the shell's Convex client. Both providers stay mounted across page changes so session refresh and the player's subscriptions continue.
+
+Clerk signs people in, and Convex gives them roles. Everyone starts as a guest, and the site makes one configured account, mine, the admin. `proxy.ts` reads only the Clerk session, so it can't see roles. `app/(auth)/(admin)/layout.tsx` and every admin Convex function check for the admin role. A signed-in guest who opens an admin page gets a 200 and an in-page redirect to `/auth/unauthorized`.
 
 ## Archive
 
