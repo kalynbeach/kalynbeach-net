@@ -30,6 +30,19 @@ const nextConfig: NextConfig = {
     SITE_PUBLISHED_ONLY:
       process.env.VERCEL_ENV === "production" ? "true" : "false",
   },
+  headers() {
+    return [
+      {
+        source: "/fonts/:family/:file.woff2",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, must-revalidate",
+          },
+        ],
+      },
+    ];
+  },
   redirects() {
     // tests/site.test.ts checks every destination here is a site map route.
     return [
