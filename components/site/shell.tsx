@@ -182,7 +182,7 @@ function Sections({
 }) {
   const pathname = usePathname();
   const entry = resolve(pathname);
-  const layout = useLayout();
+  const { current: playlistLayout, deferred: layout } = useLayout();
   const player = useWavePlayer();
   const placement = place(entry, player.active, layout);
   // The provider takes a new list in an effect, so for one commit after the
@@ -346,7 +346,11 @@ function Sections({
                 {playerReady ? <WavePlayerCard /> : <CardSkeleton />}
               </div>
               <div className="desktop:hidden w-full">
-                {playerReady ? <WavePlayerPlaylist /> : <PlaylistSkeleton />}
+                {playerReady && playlistLayout === "narrow" ? (
+                  <WavePlayerPlaylist />
+                ) : (
+                  <PlaylistSkeleton />
+                )}
               </div>
             </div>
           )}
@@ -392,7 +396,11 @@ function Sections({
                 // top. This lifts it onto the top line.
                 className="-mt-5.25"
               >
-                {playerReady ? <WavePlayerPlaylist /> : <PlaylistSkeleton />}
+                {playerReady && playlistLayout === "desktop" ? (
+                  <WavePlayerPlaylist />
+                ) : (
+                  <PlaylistSkeleton />
+                )}
               </div>
             )}
           </aside>
@@ -417,10 +425,9 @@ function Sections({
  * arriving mini player or bar fades in. The media query hides the leaving
  * one first, so the two don't morph into each other.
  */
-function useLayout(): Layout | null {
-  return useDeferredValue(
-    useSyncExternalStore(subscribeLayout, readLayout, () => null)
-  );
+function useLayout() {
+  const current = useSyncExternalStore(subscribeLayout, readLayout, () => null);
+  return { current, deferred: useDeferredValue(current) };
 }
 
 function subscribeLayout(onChange: () => void) {
