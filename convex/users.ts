@@ -1,6 +1,11 @@
-import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { findCurrentUser, requireAdmin, requireIdentity } from "./lib/auth";
+import { type Infer, v } from "convex/values";
+import { mutation, type MutationCtx, query } from "./_generated/server";
+import {
+  findCurrentUser,
+  findUserByIdentity,
+  requireAdmin,
+  requireIdentity,
+} from "./lib/auth";
 import { userAccessValidator } from "./validators";
 
 export const current = query({
@@ -13,61 +18,47 @@ export const current = query({
   },
 });
 
+async function resolveAccess(
+  ctx: MutationCtx,
+  operation: "ensure" | "claim" | "ensureAndClaim"
+): Promise<Infer<typeof userAccessValidator>> {
+  const identity = await requireIdentity(ctx);
+  const user = await findUserByIdentity(ctx, identity);
+  const configuredAdminId = process.env.INITIAL_ADMIN_CLERK_USER_ID;
+  const role =
+    operation !== "ensure" &&
+    configuredAdminId &&
+    identity.subject === configuredAdminId
+      ? "admin"
+      : (user?.role ?? "guest");
+
+  if (user) {
+    if (user.role !== role) {
+      await ctx.db.patch("users", user._id, { role });
+    }
+  } else if (operation !== "claim" || role === "admin") {
+    await ctx.db.insert("users", { clerkUserId: identity.subject, role });
+  }
+
+  return { role };
+}
+
+export const resolveAdminAccess = mutation({
+  args: {},
+  returns: userAccessValidator,
+  handler: (ctx) => resolveAccess(ctx, "ensureAndClaim"),
+});
+
 export const ensureCurrent = mutation({
   args: {},
   returns: userAccessValidator,
-  handler: async (ctx) => {
-    const identity = await requireIdentity(ctx);
-    const existingUser = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_user_id", (query) =>
-        query.eq("clerkUserId", identity.subject)
-      )
-      .unique();
-
-    if (existingUser) {
-      return { role: existingUser.role };
-    }
-
-    await ctx.db.insert("users", {
-      clerkUserId: identity.subject,
-      role: "guest",
-    });
-
-    return { role: "guest" as const };
-  },
+  handler: (ctx) => resolveAccess(ctx, "ensure"),
 });
 
 export const claimConfiguredAdmin = mutation({
   args: {},
   returns: userAccessValidator,
-  handler: async (ctx) => {
-    const identity = await requireIdentity(ctx);
-    const configuredAdminId = process.env.INITIAL_ADMIN_CLERK_USER_ID;
-
-    const existingUser = await ctx.db
-      .query("users")
-      .withIndex("by_clerk_user_id", (query) =>
-        query.eq("clerkUserId", identity.subject)
-      )
-      .unique();
-
-    if (!configuredAdminId || identity.subject !== configuredAdminId) {
-      return { role: existingUser?.role ?? ("guest" as const) };
-    }
-
-    if (!existingUser) {
-      const userId = await ctx.db.insert("users", {
-        clerkUserId: identity.subject,
-        role: "guest",
-      });
-      await ctx.db.patch("users", userId, { role: "admin" });
-    } else if (existingUser.role !== "admin") {
-      await ctx.db.patch("users", existingUser._id, { role: "admin" });
-    }
-
-    return { role: "admin" as const };
-  },
+  handler: (ctx) => resolveAccess(ctx, "claim"),
 });
 
 export const adminAuthorization = query({

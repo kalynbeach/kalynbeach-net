@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { connection } from "next/server";
 import { api } from "@/convex/_generated/api";
-import { fetchPublicQuery } from "@/lib/convex/server";
+import { fetchPublicQuery, requireConvexAdmin } from "@/lib/convex/server";
+
+const auth = vi.hoisted(() => vi.fn());
 
 vi.mock("server-only", () => ({}));
-vi.mock("@clerk/nextjs/server", () => ({ auth: vi.fn() }));
+vi.mock("@clerk/nextjs/server", () => ({ auth }));
 vi.mock("next/server", () => ({ connection: vi.fn(async () => {}) }));
 
 const track = {
@@ -23,6 +25,74 @@ function answer(value: unknown) {
   return new Response(JSON.stringify({ status: "success", value }));
 }
 
+beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_CONVEX_URL", "https://happy-otter-123.convex.cloud");
+  vi.stubGlobal("fetch", convexFetch);
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  convexFetch.mockReset();
+  auth.mockReset();
+});
+
+describe("requireConvexAdmin", () => {
+  beforeEach(() => {
+    auth.mockResolvedValue({
+      userId: "user_1",
+      sessionClaims: { aud: "convex" },
+      getToken: async () => "session-token",
+    });
+  });
+
+  it.each(["admin", "vip", "guest"])(
+    "decides %s access with one authenticated mutation",
+    async (role) => {
+      convexFetch.mockResolvedValueOnce(answer({ role }));
+      const result = requireConvexAdmin();
+
+      if (role === "admin") {
+        await expect(result).resolves.toBeUndefined();
+      } else {
+        await expect(result).rejects.toMatchObject({
+          digest: expect.stringContaining(";/auth/unauthorized;"),
+        });
+      }
+
+      expect(convexFetch).toHaveBeenCalledOnce();
+      const [url, init] = convexFetch.mock.calls[0];
+      expect(url).toMatch(/\/api\/mutation$/);
+      expect(new Headers(init?.headers).get("Authorization")).toBe(
+        "Bearer session-token"
+      );
+      const request = JSON.parse(String(init?.body));
+      expect(request.path).toBe("users:resolveAdminAccess");
+      expect(request.args).toEqual([{}]);
+    }
+  );
+
+  it("redirects signed-out requests before contacting Convex", async () => {
+    auth.mockResolvedValueOnce({ userId: null, sessionClaims: null });
+    await expect(requireConvexAdmin()).rejects.toMatchObject({
+      digest: expect.stringContaining(";/login;"),
+    });
+    expect(convexFetch).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when a signed-in session has no token", async () => {
+    auth.mockResolvedValueOnce({
+      userId: "user_1",
+      sessionClaims: { aud: "convex" },
+      getToken: async () => null,
+    });
+    await expect(requireConvexAdmin()).rejects.toThrow(
+      "Clerk did not issue a Convex token"
+    );
+    expect(convexFetch).not.toHaveBeenCalled();
+  });
+});
+
 /** A request Convex never answers. Like fetch, it rejects once its signal aborts. */
 function hang(_input: RequestInfo | URL, init?: RequestInit) {
   return new Promise<Response>((_, reject) =>
@@ -33,19 +103,11 @@ function hang(_input: RequestInfo | URL, init?: RequestInit) {
 describe("fetchPublicQuery", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.stubEnv(
-      "NEXT_PUBLIC_CONVEX_URL",
-      "https://happy-otter-123.convex.cloud"
-    );
-    vi.stubGlobal("fetch", convexFetch);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
   afterEach(() => {
     vi.useRealTimers();
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    convexFetch.mockReset();
   });
 
   it("returns the query's value", async () => {

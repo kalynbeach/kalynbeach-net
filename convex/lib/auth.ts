@@ -15,15 +15,10 @@ export async function requireIdentity(ctx: AuthContext): Promise<UserIdentity> {
   return identity;
 }
 
-export async function findCurrentUser(
-  ctx: UserContext
+export function findUserByIdentity(
+  ctx: UserContext,
+  identity: UserIdentity
 ): Promise<Doc<"users"> | null> {
-  const identity = await ctx.auth.getUserIdentity();
-
-  if (!identity) {
-    return null;
-  }
-
   return ctx.db
     .query("users")
     .withIndex("by_clerk_user_id", (query) =>
@@ -32,11 +27,18 @@ export async function findCurrentUser(
     .unique();
 }
 
+export async function findCurrentUser(
+  ctx: UserContext
+): Promise<Doc<"users"> | null> {
+  const identity = await ctx.auth.getUserIdentity();
+  return identity ? findUserByIdentity(ctx, identity) : null;
+}
+
 export async function requireCurrentUser(
   ctx: UserContext
 ): Promise<Doc<"users">> {
-  await requireIdentity(ctx);
-  const user = await findCurrentUser(ctx);
+  const identity = await requireIdentity(ctx);
+  const user = await findUserByIdentity(ctx, identity);
 
   if (!user) {
     throw new Error("Convex user has not been provisioned");
