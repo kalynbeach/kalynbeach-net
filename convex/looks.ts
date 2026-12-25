@@ -4,6 +4,7 @@ import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
 import {
   adminLookValidator,
+  groupTracksByLook,
   liveLookValidator,
   lookConfigValidator,
   lookUsage,
@@ -46,18 +47,18 @@ export const list = query({
   returns: v.array(adminLookValidator),
   handler: async (ctx) => {
     await requireAdmin(ctx);
-    const [looks, site] = await Promise.all([
+    const [looks, site, tracks] = await Promise.all([
       ctx.db.query("looks").order("asc").collect(),
       findSite(ctx),
+      ctx.db
+        .query("tracks")
+        .withIndex("by_look", (query) => query.gt("look", undefined))
+        .collect(),
     ]);
+    const tracksByLook = groupTracksByLook(tracks);
 
-    return Promise.all(
-      looks.map(async (look) =>
-        toAdminLook(
-          look,
-          lookUsage(look, site, await findTracksUsing(ctx, look._id))
-        )
-      )
+    return looks.map((look) =>
+      toAdminLook(look, lookUsage(look, site, tracksByLook.get(look._id) ?? []))
     );
   },
 });
@@ -208,12 +209,8 @@ function findSite(ctx: QueryCtx | MutationCtx): Promise<Site | null> {
   return ctx.db.query("site").unique();
 }
 
-/**
- * The tracks that name a look, in publicId order. The one reading of usage:
- * list shows it and remove guards on it.
- */
 async function findTracksUsing(
-  ctx: QueryCtx | MutationCtx,
+  ctx: MutationCtx,
   id: LookId
 ): Promise<TrackRef[]> {
   const tracks = await ctx.db
