@@ -57,6 +57,7 @@ export function ThreeScene({
       <Canvas
         camera={{ position: [0, 0, 5], fov: 75 }}
         dpr={window.devicePixelRatio > 2 ? 2 : window.devicePixelRatio}
+        frameloop="demand"
         gl={defaultGlProps}
         performance={{ min: 0.5 }}
         shadows
