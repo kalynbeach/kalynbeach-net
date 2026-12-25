@@ -74,7 +74,9 @@ import {
   describeUpload,
   errorMessage,
   metadataPatch,
+  trackLookOptions,
   trackLookView,
+  type LookOptions,
   type LooksResult,
   type UploadCommand,
   type UploadView,
@@ -124,7 +126,7 @@ const DASHBOARD = {
 function TrackTable() {
   const result = useQueries(DASHBOARD);
   const tracks: AdminTrack[] | Error | undefined = result.tracks;
-  const looks: LooksResult = result.looks;
+  const lookMenu = useLookMenu(result.looks);
   const lookHeader = useId();
 
   if (tracks === undefined) return <Spinner />;
@@ -177,7 +179,7 @@ function TrackTable() {
           <TrackRow
             key={track.id}
             track={track}
-            looks={looks}
+            lookMenu={lookMenu}
             lookHeader={lookHeader}
           />
         ))}
@@ -293,11 +295,11 @@ function UploadLine({ view }: { view: UploadView }) {
  */
 function TrackRow({
   track,
-  looks,
+  lookMenu,
   lookHeader,
 }: {
   track: AdminTrack;
-  looks: LooksResult;
+  lookMenu: LookMenu;
   /** The Look column header's id, half of the look select's name. */
   lookHeader: string;
 }) {
@@ -334,7 +336,7 @@ function TrackRow({
         <td className="py-3 pe-6">
           <TrackLook
             track={track}
-            looks={looks}
+            lookMenu={lookMenu}
             labelledBy={`${lookHeader} ${title}`}
           />
         </td>
@@ -394,6 +396,30 @@ function TrackRow({
  */
 const DEFAULT_LOOK_VALUE = "player-default";
 
+type LookMenu = ReturnType<typeof useLookMenu>;
+
+function useLookMenu(looks: LooksResult) {
+  const [previous, setPrevious] = useState<LookOptions>("loading");
+  const options = trackLookOptions(looks, previous);
+
+  if (options !== previous) setPrevious(options);
+
+  const content = typeof options !== "string" && (
+    <SelectContent>
+      {options.map((option) => (
+        <SelectItem
+          key={option.value ?? DEFAULT_LOOK_VALUE}
+          value={option.value ?? DEFAULT_LOOK_VALUE}
+        >
+          {option.label}
+        </SelectItem>
+      ))}
+    </SelectContent>
+  );
+
+  return { options, content };
+}
+
 /**
  * The pick shows while setLook runs. Convex resolves a mutation only after
  * adminList reflects it, so when the transition ends the stored look is
@@ -401,18 +427,18 @@ const DEFAULT_LOOK_VALUE = "player-default";
  */
 function TrackLook({
   track,
-  looks,
+  lookMenu,
   labelledBy,
 }: {
   track: AdminTrack;
-  looks: LooksResult;
+  lookMenu: LookMenu;
   labelledBy: string;
 }) {
   const setLook = useMutation(api.tracks.setLook);
   const [chosen, setChosen] = useOptimistic(track.look);
   const [, startPicking] = useTransition();
   const [failure, setFailure] = useState<string | null>(null);
-  const view = trackLookView(chosen, looks);
+  const view = trackLookView(chosen, lookMenu.options);
 
   if (view.kind === "failed") {
     return <p className="role-body text-destructive">{"Looks didn't load."}</p>;
@@ -455,18 +481,7 @@ function TrackLook({
             {view.kind === "ready" ? view.label : <Spinner />}
           </SelectValue>
         </SelectTrigger>
-        {view.kind === "ready" && (
-          <SelectContent>
-            {view.options.map((option) => (
-              <SelectItem
-                key={option.value ?? DEFAULT_LOOK_VALUE}
-                value={option.value ?? DEFAULT_LOOK_VALUE}
-              >
-                {option.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        )}
+        {lookMenu.content}
       </Select>
       <FieldError>{failure}</FieldError>
     </div>
