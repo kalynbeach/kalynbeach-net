@@ -182,9 +182,9 @@ function Sections({
 }) {
   const pathname = usePathname();
   const entry = resolve(pathname);
-  const { current: playlistLayout, deferred: layout } = useLayout();
+  const layout = useLayout();
   const player = useWavePlayer();
-  const placement = place(entry, player.active, layout);
+  const placement = place(entry, player.active, layout.deferred);
   // The provider takes a new list in an effect, so for one commit after the
   // list arrives its store can still be empty. Holding the skeleton until
   // the store has tracks keeps the empty player from flashing in between.
@@ -195,7 +195,7 @@ function Sections({
   const sound = placement.frame === "card";
   // Home's waveform controls show on desktop only. Below 1200px the keys
   // still play, and the block's own key guide answers ?.
-  const controlsShown = placement.stage && layout === "desktop";
+  const controlsShown = placement.stage && layout.deferred === "desktop";
   const controls = useWaveformControls(controlsShown);
   // What the rail holds, top to bottom: the mini player and the open
   // waveform controls, or Sound's Playlist. The controls' state closes only
@@ -275,7 +275,7 @@ function Sections({
           <NavSheet
             rows={entry.nav}
             mark={placement.mark === "narrow"}
-            layout={layout}
+            layout={layout.deferred}
           />
         </header>
         <div
@@ -346,7 +346,7 @@ function Sections({
                 {playerReady ? <WavePlayerCard /> : <CardSkeleton />}
               </div>
               <div className="desktop:hidden w-full">
-                {playerReady && playlistLayout === "narrow" ? (
+                {playerReady && layout.current === "narrow" ? (
                   <WavePlayerPlaylist />
                 ) : (
                   <PlaylistSkeleton />
@@ -396,7 +396,7 @@ function Sections({
                 // top. This lifts it onto the top line.
                 className="-mt-5.25"
               >
-                {playerReady && playlistLayout === "desktop" ? (
+                {playerReady && layout.current === "desktop" ? (
                   <WavePlayerPlaylist />
                 ) : (
                   <PlaylistSkeleton />
