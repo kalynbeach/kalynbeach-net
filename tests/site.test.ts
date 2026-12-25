@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { globSync, readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
+import { unstable_getResponseFromNextConfig } from "next/experimental/testing/server";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -461,6 +462,24 @@ describe("production", () => {
 });
 
 describe("next.config", () => {
+  it.each([
+    [
+      "/fonts/departure-mono/DepartureMono-Regular.woff2",
+      "public, max-age=86400, must-revalidate",
+    ],
+    ["/fonts/departure-mono/missing.woff2", null],
+    ["/fonts/departure-mono/OFL.txt", null],
+  ])(
+    "limits font caching to shipped WOFF2 files at %s",
+    async (url, expected) => {
+      const response = await unstable_getResponseFromNextConfig({
+        url,
+        nextConfig,
+      });
+      expect(response.headers.get("cache-control")).toBe(expected);
+    }
+  );
+
   afterAll(() => {
     vi.unstubAllEnvs();
     vi.resetModules();

@@ -1,3 +1,4 @@
+import { globSync } from "node:fs";
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
 
@@ -29,6 +30,17 @@ const nextConfig: NextConfig = {
   env: {
     SITE_PUBLISHED_ONLY:
       process.env.VERCEL_ENV === "production" ? "true" : "false",
+  },
+  headers() {
+    return globSync("fonts/*/*.woff2", { cwd: "public" }).map((file) => ({
+      source: `/${file}`,
+      headers: [
+        {
+          key: "Cache-Control",
+          value: "public, max-age=86400, must-revalidate",
+        },
+      ],
+    }));
   },
   redirects() {
     // tests/site.test.ts checks every destination here is a site map route.

@@ -1,5 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    { "handle": "miss" },
+    {
+      "src": "^/fonts/[^/]+/[^/]+\\.woff2$",
+      "headers": { "Cache-Control": "no-store" },
+      "important": true,
+      "continue": true
+    }
+  ],
   "installCommand": "bun install --frozen-lockfile",
   "buildCommand": "bunx convex deploy --cmd 'bun run build' --preview-run 'migrations:seedPreview'"
 }
