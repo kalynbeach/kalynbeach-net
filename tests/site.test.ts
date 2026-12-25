@@ -2,7 +2,7 @@
 import { globSync, readFileSync, statSync } from "node:fs";
 import { basename } from "node:path";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToReadableStream, renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { Draft } from "@/components/site/draft";
 import { Image } from "@/components/site/image";
@@ -293,10 +293,32 @@ describe("Image", () => {
     expect(tag).toMatch(/fetchpriority="high"/i);
   });
 
+  it("preloads a hero in the document head without an HTTP Link header", async () => {
+    const hero = createElement(Image, { src, alt: "Photo", hero: true });
+    const body = createElement("body", null, hero);
+    let link = "";
+    const stream = await renderToReadableStream(
+      createElement("html", null, createElement("head"), body),
+      {
+        onHeaders(headers) {
+          link = headers.get("link") ?? "";
+        },
+      }
+    );
+    const html = await new Response(stream).text();
+    const head = html.match(/<head>(.*?)<\/head>/)?.[1];
+    expect(link).not.toContain(src.src);
+    expect(head).toContain('rel="preload"');
+    expect(head).toContain('as="image"');
+    expect(head).toContain(`href="${src.src}"`);
+    expect(head).toMatch(/fetchpriority="high"/i);
+  });
+
   it("loads any other image lazily at default priority", () => {
     const html = render();
     expect(img(html)).toContain('loading="lazy"');
     expect(html).not.toMatch(/fetchpriority/i);
+    expect(html).not.toContain('rel="preload"');
   });
 
   it("reserves the photo's own box on a slotted img", () => {

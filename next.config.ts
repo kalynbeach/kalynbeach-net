@@ -3,7 +3,6 @@ import createMDX from "@next/mdx";
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
-  reactMaxHeadersLength: 0,
   // Prerenders each page's HTML at build, for the CDN to serve.
   cacheComponents: true,
   partialPrefetching: true,
