@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
   cleanName,
+  groupTracksByLook,
   isLookRefusal,
   lookNameProblem,
   lookUsage,
@@ -228,6 +229,24 @@ describe("planRename", () => {
       kind: "refuse",
       code: "name",
     });
+  });
+});
+
+describe("groupTracksByLook", () => {
+  it("keeps each look's tracks in index order and skips unassigned tracks", () => {
+    const groups = groupTracksByLook([
+      { publicId: 1, title: "Unassigned" },
+      { look: a._id, publicId: 3, title: "Low Tide" },
+      { look: a._id, publicId: 12, title: "High Tide" },
+      { look: b._id, publicId: 2, title: "Wind" },
+    ]);
+
+    expect(groups).toEqual(
+      new Map([
+        [a._id, [lowTide, { id: 12, title: "High Tide" }]],
+        [b._id, [{ id: 2, title: "Wind" }]],
+      ])
+    );
   });
 });
 

@@ -259,6 +259,24 @@ export function planRename(look: Look | null, name: string): RenamePlan {
     : { kind: "patch", patch: { name: cleanName(name) } };
 }
 
+export function groupTracksByLook(
+  tracks: readonly Pick<Doc<"tracks">, "look" | "publicId" | "title">[]
+): Map<LookId, TrackRef[]> {
+  const groups = new Map<LookId, TrackRef[]>();
+
+  for (const { look, publicId, title } of tracks) {
+    if (look === undefined) {
+      continue;
+    }
+
+    const refs = groups.get(look) ?? [];
+    refs.push({ id: publicId, title });
+    groups.set(look, refs);
+  }
+
+  return groups;
+}
+
 /** What uses a look. Either use keeps it from being deleted. An AdminLook is one. */
 export type LookUsage = {
   readonly live: boolean;
