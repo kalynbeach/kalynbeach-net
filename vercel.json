@@ -5,6 +5,7 @@
     {
       "src": "^/fonts/[^/]+/[^/]+\\.woff2$",
       "headers": { "Cache-Control": "no-store" },
+      "important": true,
       "continue": true
     }
   ],
