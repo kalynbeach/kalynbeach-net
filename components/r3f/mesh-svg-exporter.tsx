@@ -1,8 +1,7 @@
 "use client";
 
-import * as THREE from "three";
-import { useCallback, useEffect, useRef, useState, Suspense } from "react";
-import { useThree } from "@react-three/fiber";
+import type * as THREE from "three";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { OrbitControls, PerspectiveCamera } from "@react-three/drei";
 import { generateSVGString, downloadSVG } from "@/lib/svg-tools/mesh-svg";
 import { Button } from "@/components/ui/button";
@@ -18,72 +17,44 @@ import {
 const MESH_TYPES = ["sphere", "torus", "box"] as const;
 type MeshType = (typeof MESH_TYPES)[number];
 
-/** onCapture gets null when a capture fails, so the exporter can stop waiting and retry. */
-function MeshCapture({
-  meshType = "sphere",
-  wireframe = true,
-  onCapture,
-  registerCapture,
-}: {
-  meshType: MeshType;
-  wireframe: boolean;
-  onCapture: (svg: string | null) => void;
-  registerCapture: (captureMethod: () => void) => void;
-}) {
-  const meshRef = useRef<THREE.Mesh>(null);
-  const { camera } = useThree();
+type CaptureRequest = { meshType: MeshType };
+type CaptureResult = { request: CaptureRequest; svg: string | null };
 
-  const capture = useCallback(() => {
-    if (!meshRef.current) return onCapture(null);
+function CaptureScene({
+  request,
+  onCapture,
+}: {
+  request: CaptureRequest;
+  onCapture: (result: CaptureResult) => void;
+}) {
+  const { meshType } = request;
+  const meshRef = useRef<THREE.Mesh>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera>(null);
+
+  useEffect(() => {
+    const mesh = meshRef.current;
+    const camera = cameraRef.current;
+    if (!mesh || !camera) return onCapture({ request, svg: null });
 
     try {
-      onCapture(
-        generateSVGString(meshRef.current, camera, 400, 400, {
-          stroke: "#ffffff",
-          strokeWidth: 1,
-          background: "#000000",
-        })
-      );
+      mesh.updateWorldMatrix(true, false);
+      camera.updateWorldMatrix(true, false);
+      const svg = generateSVGString(mesh, camera, 400, 400, {
+        stroke: "#ffffff",
+        strokeWidth: 1,
+        background: "#000000",
+      });
+      onCapture({ request, svg });
     } catch (error) {
       console.error("Error during SVG capture:", error);
-      onCapture(null);
+      onCapture({ request, svg: null });
     }
-  }, [camera, onCapture]);
+  }, [request, onCapture]);
 
-  useEffect(() => {
-    registerCapture(capture);
-  }, [capture, registerCapture]);
-
-  useEffect(() => {
-    const timer = setTimeout(capture, 1000);
-    return () => clearTimeout(timer);
-  }, [capture, meshType]);
-
-  return (
-    <mesh ref={meshRef} rotation={[0, Math.PI / 4, 0]}>
-      {meshType === "sphere" && <sphereGeometry args={[1, 32, 32]} />}
-      {meshType === "torus" && <torusGeometry args={[1, 0.4, 32, 64]} />}
-      {meshType === "box" && <boxGeometry args={[1, 1, 1, 4, 4, 4]} />}
-      <meshBasicMaterial color="#ffffff" wireframe={wireframe} />
-    </mesh>
-  );
-}
-
-/**
- * Scene component for the mesh SVG exporter
- */
-function CaptureableScene({
-  meshType,
-  onCapture,
-  registerCapture,
-}: {
-  meshType: MeshType;
-  onCapture: (svg: string | null) => void;
-  registerCapture: (captureMethod: () => void) => void;
-}) {
   return (
     <>
       <PerspectiveCamera
+        ref={cameraRef}
         makeDefault
         position={[0, 0, 3]}
         fov={50}
@@ -91,12 +62,12 @@ function CaptureableScene({
         far={1000}
       />
 
-      <MeshCapture
-        meshType={meshType}
-        wireframe={true}
-        onCapture={onCapture}
-        registerCapture={registerCapture}
-      />
+      <mesh ref={meshRef} rotation={[0, Math.PI / 4, 0]}>
+        {meshType === "sphere" && <sphereGeometry args={[1, 32, 32]} />}
+        {meshType === "torus" && <torusGeometry args={[1, 0.4, 32, 64]} />}
+        {meshType === "box" && <boxGeometry args={[1, 1, 1, 4, 4, 4]} />}
+        <meshBasicMaterial color="#ffffff" wireframe />
+      </mesh>
 
       <OrbitControls makeDefault enablePan={false} enableDamping={false} />
 
@@ -110,18 +81,16 @@ function CaptureableScene({
  * Main component for exporting 3D meshes as SVG
  */
 export default function MeshSVGExporter() {
-  const [svgData, setSvgData] = useState<string | null>(null);
-  const [meshType, setMeshType] = useState<MeshType>("sphere");
-  const [isLoading, setIsLoading] = useState(true);
+  const [request, setRequest] = useState<CaptureRequest>({
+    meshType: "sphere",
+  });
+  const [result, setResult] = useState<CaptureResult | null>(null);
+  const { meshType } = request;
+  const svgData = result?.request === request ? result.svg : undefined;
   const canvasRef = useRef<HTMLDivElement>(null);
   // Without WebGL the scene never mounts, so no capture ever ends the wait.
   const canCapture = useWebGLAvailability() !== false;
-  const capturing = isLoading && canCapture;
-
-  const handleCapture = useCallback((svg: string | null) => {
-    setSvgData(svg);
-    setIsLoading(false);
-  }, []);
+  const capturing = svgData === undefined && canCapture;
 
   function handleDownload() {
     if (svgData) {
@@ -129,24 +98,9 @@ export default function MeshSVGExporter() {
     }
   }
 
-  const captureMethodRef = useRef<(() => void) | null>(null);
-
-  const registerCaptureMethod = useCallback((captureMethod: () => void) => {
-    captureMethodRef.current = captureMethod;
-  }, []);
-
-  function triggerCapture() {
-    if (!captureMethodRef.current) return;
-
-    setIsLoading(true);
-    setTimeout(() => captureMethodRef.current?.(), 100);
-  }
-
   function handleMeshTypeChange(value: string | null) {
     const next = MESH_TYPES.find((type) => type === value);
-    if (!next) return;
-    setIsLoading(true);
-    setMeshType(next);
+    if (next) setRequest({ meshType: next });
   }
 
   return (
@@ -163,11 +117,7 @@ export default function MeshSVGExporter() {
               preserveDrawingBuffer: true,
             }}
           >
-            <CaptureableScene
-              meshType={meshType}
-              onCapture={handleCapture}
-              registerCapture={registerCaptureMethod}
-            />
+            <CaptureScene request={request} onCapture={setResult} />
           </ThreeScene>
         </Suspense>
       </div>
@@ -205,7 +155,7 @@ export default function MeshSVGExporter() {
           </RadioGroup>
           <div className="flex flex-col items-center space-y-2">
             <Button
-              onClick={triggerCapture}
+              onClick={() => setRequest({ meshType })}
               className="w-full cursor-pointer"
               disabled={capturing || !canCapture}
             >
