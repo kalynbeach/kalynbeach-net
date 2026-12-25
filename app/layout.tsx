@@ -1,12 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
-import { ClerkProvider } from "@clerk/nextjs";
-import { shadcn } from "@clerk/ui/themes";
 import { Suspense } from "react";
 import { preload } from "react-dom";
 import { api } from "@/convex/_generated/api";
-import ConvexClerkProvider from "@/components/providers/convex-clerk-provider";
+import SiteConvexProvider from "@/components/providers/convex-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteShell } from "@/components/site/shell";
 import { Seed } from "@/components/site/seed";
@@ -44,23 +42,21 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
-        <ClerkProvider appearance={{ theme: shadcn }}>
-          <ConvexClerkProvider>
-            <ThemeProvider>
-              <SiteShell
-                seed={
-                  <Suspense fallback={null}>
-                    <LiveSeed />
-                  </Suspense>
-                }
-              >
-                {children}
-              </SiteShell>
-            </ThemeProvider>
-            <Analytics />
-            <SpeedInsights />
-          </ConvexClerkProvider>
-        </ClerkProvider>
+        <SiteConvexProvider>
+          <ThemeProvider>
+            <SiteShell
+              seed={
+                <Suspense fallback={null}>
+                  <LiveSeed />
+                </Suspense>
+              }
+            >
+              {children}
+            </SiteShell>
+          </ThemeProvider>
+          <Analytics />
+          <SpeedInsights />
+        </SiteConvexProvider>
       </body>
     </html>
   );

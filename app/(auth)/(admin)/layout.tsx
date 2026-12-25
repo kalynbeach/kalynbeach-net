@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import ConvexClerkProvider from "@/components/providers/convex-clerk-provider";
 import { requireConvexAdmin } from "@/lib/convex/server";
 
 /**
@@ -17,5 +18,5 @@ type AdminLayoutProps = {
 export default async function AdminLayout({ children }: AdminLayoutProps) {
   await requireConvexAdmin();
 
-  return children;
+  return <ConvexClerkProvider>{children}</ConvexClerkProvider>;
 }
