@@ -101,6 +101,8 @@ export function SiteShell({
 }) {
   const [seed, setSeed] = useState<ShellSeed | null>(null);
   const tracks = useLiveTracks(seed?.tracks);
+  const pathname = usePathname();
+  const entry = resolve(pathname);
 
   return (
     <SeedContext value={setSeed}>
@@ -109,8 +111,13 @@ export function SiteShell({
         tracks={tracks ?? NO_TRACKS}
         screen={<PlayerScreen />}
       >
-        <PublicWaveform liveLook={seed?.liveLook}>
-          <Sections tracks={tracks}>{children}</Sections>
+        <PublicWaveform
+          liveLook={seed?.liveLook}
+          stage={entry.kind === "stage"}
+        >
+          <Sections pathname={pathname} entry={entry} tracks={tracks}>
+            {children}
+          </Sections>
         </PublicWaveform>
       </WavePlayerProvider>
     </SeedContext>
@@ -151,14 +158,16 @@ function PlayerScreen() {
  */
 function PublicWaveform({
   liveLook,
+  stage,
   children,
 }: {
   /** The root layout's read of looks.live, undefined until it arrives. */
   liveLook: StoredValue | undefined;
+  stage: boolean;
   children: ReactNode;
 }) {
   // An audio restart replaces the feed, so read it on every render.
-  const { feed } = useWavePlayer();
+  const { feed, hold } = useWavePlayer();
   const look = useLiveLook(liveLook);
 
   return (
@@ -166,6 +175,7 @@ function PublicWaveform({
       config={look.config}
       onConfigChange={look.onConfigChange}
       audio={feed}
+      hold={stage ? null : hold}
     >
       <LiveLookArrived value={look.arrived}>{children}</LiveLookArrived>
     </WaveformProvider>
@@ -173,15 +183,17 @@ function PublicWaveform({
 }
 
 function Sections({
+  pathname,
+  entry,
   tracks,
   children,
 }: {
+  pathname: string;
+  entry: SiteEntry;
   /** The provider's tracks, or null until the first list arrives. */
   tracks: readonly WavePlayerTrack[] | null;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
-  const entry = resolve(pathname);
   const layout = useLayout();
   const player = useWavePlayer();
   const placement = place(entry, player.active, layout);
