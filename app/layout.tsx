@@ -9,7 +9,7 @@ import { api } from "@/convex/_generated/api";
 import ConvexClerkProvider from "@/components/providers/convex-clerk-provider";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteShell } from "@/components/site/shell";
-import { Seed } from "@/components/site/seed";
+import { LookSeed } from "@/components/site/seed";
 import { fetchPublicQuery } from "@/lib/convex/server";
 import "./globals.css";
 
@@ -66,17 +66,7 @@ export default function RootLayout({
   );
 }
 
-/**
- * The two Convex reads the shell's player and waveform start from. The
- * layout renders it in its own <Suspense>, so every page's HTML goes out
- * without waiting on Convex and the reads stream in behind it. They render
- * per request; see fetchPublicQuery.
- */
 async function LiveSeed() {
-  const [tracks, liveLook] = await Promise.all([
-    fetchPublicQuery(api.tracks.list, {}, []),
-    fetchPublicQuery(api.looks.live, {}, null),
-  ]);
-
-  return <Seed tracks={tracks} liveLook={liveLook} />;
+  const liveLook = await fetchPublicQuery(api.looks.live, {}, null);
+  return <LookSeed liveLook={liveLook} />;
 }

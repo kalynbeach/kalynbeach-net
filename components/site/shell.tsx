@@ -14,8 +14,6 @@
  * fill of its own.
  *
  * It owns the public site's player and waveform: one WavePlayerProvider,
- * fed tracks.list live (useLiveTracks, seeded by the root layout's read;
- * Sound shows the player's skeleton until the first list arrives),
  * and one WaveformProvider fed by the player's audio, where the site's look
  * enters. The player draws its own waveform in its frames (PlayerScreen), so
  * the site's figure stays on Home's stage and in the mark. It reads playback
@@ -83,7 +81,8 @@ import {
   useWaveformControls,
 } from "@/components/site/waveform-controls";
 import { useLiveTracks } from "@/components/site/live-tracks";
-import { SeedContext, type ShellSeed } from "@/components/site/seed";
+import type { PublicTrack } from "@/convex/lib/tracks";
+import { LookSeedContext, TrackSeedContext } from "@/components/site/seed";
 
 const columns = {
   stage: "desktop:grid-cols-three",
@@ -92,28 +91,35 @@ const columns = {
 } as const satisfies Record<SiteEntry["kind"], string>;
 
 export function SiteShell({
-  seed: seedSlot,
+  seed,
   children,
 }: {
-  /** The root layout's reads in their own <Suspense>, rendering a <Seed>. */
   seed: ReactNode;
   children: ReactNode;
 }) {
-  const [seed, setSeed] = useState<ShellSeed | null>(null);
-  const tracks = useLiveTracks(seed?.tracks);
+  const pathname = usePathname();
+  const entry = resolve(pathname);
+  const [liveLook, setLiveLook] = useState<StoredValue>();
+  const [trackSeed, setTrackSeed] = useState<readonly PublicTrack[]>();
+  const tracks = useLiveTracks({
+    full: entry.kind === "page" && entry.player === "full",
+    seed: trackSeed,
+  });
 
   return (
-    <SeedContext value={setSeed}>
-      {seedSlot}
+    <TrackSeedContext value={setTrackSeed}>
+      <LookSeedContext value={setLiveLook}>{seed}</LookSeedContext>
       <WavePlayerProvider
         tracks={tracks ?? NO_TRACKS}
         screen={<PlayerScreen />}
       >
-        <PublicWaveform liveLook={seed?.liveLook}>
-          <Sections tracks={tracks}>{children}</Sections>
+        <PublicWaveform liveLook={liveLook}>
+          <Sections pathname={pathname} entry={entry} tracks={tracks}>
+            {children}
+          </Sections>
         </PublicWaveform>
       </WavePlayerProvider>
-    </SeedContext>
+    </TrackSeedContext>
   );
 }
 
@@ -173,15 +179,17 @@ function PublicWaveform({
 }
 
 function Sections({
+  pathname,
+  entry,
   tracks,
   children,
 }: {
+  pathname: string;
+  entry: SiteEntry;
   /** The provider's tracks, or null until the first list arrives. */
   tracks: readonly WavePlayerTrack[] | null;
   children: ReactNode;
 }) {
-  const pathname = usePathname();
-  const entry = resolve(pathname);
   const layout = useLayout();
   const player = useWavePlayer();
   const placement = place(entry, player.active, layout);

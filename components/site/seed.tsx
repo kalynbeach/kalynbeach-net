@@ -4,24 +4,24 @@ import { createContext, use, useEffect } from "react";
 import type { PublicTrack } from "@/convex/lib/tracks";
 import type { StoredValue } from "@/components/waveform/settings";
 
-/** The root layout's two Convex reads, as the shell receives them. */
-export type ShellSeed = {
-  readonly tracks: readonly PublicTrack[];
-  readonly liveLook: StoredValue;
-};
+type Tracks = readonly PublicTrack[];
 
-/** The shell's setter for the seed. Only the shell provides it. */
-export const SeedContext = createContext<(seed: ShellSeed) => void>(() => {});
+export const LookSeedContext = createContext<(look: StoredValue) => void>(
+  () => {}
+);
+export const TrackSeedContext = createContext<(tracks: Tracks) => void>(
+  () => {}
+);
 
-/**
- * Hands the root layout's reads to the shell. They only seed the player and
- * the waveform; the subscriptions keep both live after.
- */
-export function Seed({ tracks, liveLook }: ShellSeed) {
-  const deliver = use(SeedContext);
+export function LookSeed({ liveLook }: { liveLook: StoredValue }) {
+  const deliver = use(LookSeedContext);
+  useEffect(() => deliver(liveLook), [deliver, liveLook]);
+  return null;
+}
 
-  useEffect(() => deliver({ tracks, liveLook }), [deliver, tracks, liveLook]);
-
+export function TrackSeed({ tracks }: { tracks: Tracks }) {
+  const deliver = use(TrackSeedContext);
+  useEffect(() => deliver(tracks), [deliver, tracks]);
   return null;
 }
 
