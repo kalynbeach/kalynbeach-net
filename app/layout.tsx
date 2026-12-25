@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Analytics } from "@vercel/analytics/next";
+import { auth } from "@clerk/nextjs/server";
 import { Suspense } from "react";
 import { preload } from "react-dom";
 import { api } from "@/convex/_generated/api";
 import SiteConvexProvider from "@/components/providers/convex-provider";
+import { Session } from "@/components/providers/session";
 import { ThemeProvider } from "@/components/theme-provider";
 import { SiteShell } from "@/components/site/shell";
 import { Seed } from "@/components/site/seed";
@@ -51,7 +53,11 @@ export default function RootLayout({
                 </Suspense>
               }
             >
-              {children}
+              <Session
+                signedIn={auth().then(({ isAuthenticated }) => isAuthenticated)}
+              >
+                {children}
+              </Session>
             </SiteShell>
           </ThemeProvider>
           <Analytics />

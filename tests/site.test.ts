@@ -241,6 +241,16 @@ describe("gate", () => {
     expect(gate(path, signedIn)).toEqual(decision);
   });
 
+  it("groups sign-in, unauthorized and admin pages under the Clerk route segment", () => {
+    for (const { file, route } of pages) {
+      const needsClerk =
+        route === "/login" ||
+        route === "/auth/unauthorized" ||
+        gate(route, false).kind === "redirect";
+      expect(file.startsWith("app/(auth)/"), file).toBe(needsClerk);
+    }
+  });
+
   it("sends signed-out visitors to sign-in from every page under (admin) and no other", () => {
     for (const { file, route } of pages) {
       expect(gate(route, false).kind === "redirect", file).toBe(

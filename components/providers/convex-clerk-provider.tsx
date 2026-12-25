@@ -1,6 +1,7 @@
 "use client";
 
-import { useAuth } from "@clerk/nextjs";
+import { ClerkProvider, useAuth } from "@clerk/nextjs";
+import { shadcn } from "@clerk/ui/themes";
 import { useConvex } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 
@@ -12,8 +13,10 @@ export default function ConvexClerkProvider({
   const convex = useConvex();
 
   return (
-    <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
-      {children}
-    </ConvexProviderWithClerk>
+    <ClerkProvider appearance={{ theme: shadcn }}>
+      <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+        {children}
+      </ConvexProviderWithClerk>
+    </ClerkProvider>
   );
 }
