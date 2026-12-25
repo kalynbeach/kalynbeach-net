@@ -184,7 +184,7 @@ function Sections({
   const entry = resolve(pathname);
   const layout = useLayout();
   const player = useWavePlayer();
-  const placement = place(entry, player.active, layout.deferred);
+  const placement = place(entry, player.active, layout);
   // The provider takes a new list in an effect, so for one commit after the
   // list arrives its store can still be empty. Holding the skeleton until
   // the store has tracks keeps the empty player from flashing in between.
@@ -195,7 +195,7 @@ function Sections({
   const sound = placement.frame === "card";
   // Home's waveform controls show on desktop only. Below 1200px the keys
   // still play, and the block's own key guide answers ?.
-  const controlsShown = placement.stage && layout.deferred === "desktop";
+  const controlsShown = placement.stage && layout === "desktop";
   const controls = useWaveformControls(controlsShown);
   // What the rail holds, top to bottom: the mini player and the open
   // waveform controls, or Sound's Playlist. The controls' state closes only
@@ -207,6 +207,12 @@ function Sections({
   const shown = useRef({ pathname, frame: placement.frame });
 
   useScrollToTop(pathname);
+
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (focused?.matches('[data-slot="rail-library"] :focus-visible'))
+      focused.scrollIntoView({ block: "center" });
+  }, [layout]);
 
   // Tells app/globals.css what this commit changed, on <html>, which the
   // view transition's pseudo-elements hang from. The browser styles them
@@ -275,7 +281,7 @@ function Sections({
           <NavSheet
             rows={entry.nav}
             mark={placement.mark === "narrow"}
-            layout={layout.deferred}
+            layout={layout}
           />
         </header>
         <div
@@ -294,7 +300,8 @@ function Sections({
           data-slot="site-primary"
           className={cn(
             // 64 from a page's header to what follows it here: a system page's body, Sound's card below 1200px.
-            "max-desktop:mx-edge max-desktop:p-5 gap-opening flex min-w-0 flex-1 flex-col",
+            "max-desktop:mx-edge max-desktop:p-5 gap-opening flex min-w-0 flex-col",
+            !sound && "flex-1",
             // The frame's height, so the stage centers on the window.
             placement.stage && "desktop:min-h-frame desktop:justify-center",
             /*
@@ -336,22 +343,8 @@ function Sections({
           {page?.title && <PageHeader title={page.title} />}
           {children}
           {sound && (
-            // Below 1200px the Playlist follows the card; on desktop it is in the rail.
-            <div className="desktop:contents flex flex-col items-center gap-5">
-              {/* kevelle/wave-player's card fills this box up to 340px. */}
-              <div
-                data-slot="sound-card"
-                className="w-full max-w-85 self-center"
-              >
-                {playerReady ? <WavePlayerCard /> : <CardSkeleton />}
-              </div>
-              <div className="desktop:hidden w-full">
-                {playerReady && layout.current === "narrow" ? (
-                  <WavePlayerPlaylist />
-                ) : (
-                  <PlaylistSkeleton />
-                )}
-              </div>
+            <div data-slot="sound-card" className="w-full max-w-85 self-center">
+              {playerReady ? <WavePlayerCard /> : <CardSkeleton />}
             </div>
           )}
         </main>
@@ -375,7 +368,12 @@ function Sections({
             className={
               entry.kind === "wide"
                 ? "hidden"
-                : "max-desktop:hidden desktop:top-[calc(var(--spacing-top)-0.5rem)] desktop:max-h-[calc(var(--spacing-frame)+0.5rem)] desktop:sticky desktop:-mt-2 desktop:flex desktop:flex-col desktop:gap-10 desktop:overflow-y-auto desktop:pt-2"
+                : cn(
+                    sound
+                      ? "max-desktop:mx-edge max-desktop:px-5 max-desktop:pb-5"
+                      : "max-desktop:hidden",
+                    "desktop:top-[calc(var(--spacing-top)-0.5rem)] desktop:max-h-[calc(var(--spacing-frame)+0.5rem)] desktop:sticky desktop:-mt-2 desktop:flex desktop:flex-col desktop:gap-10 desktop:overflow-y-auto desktop:pt-2"
+                  )
             }
             {...(controlsShown ? pointerZone(controls, "rail") : {})}
           >
@@ -394,13 +392,9 @@ function Sections({
                 // The block's Playlist header is a 52 row that centers its
                 // title, so the title's cap top sits about 21 below the row's
                 // top. This lifts it onto the top line.
-                className="-mt-5.25"
+                className="desktop:-mt-5.25"
               >
-                {playerReady && layout.current === "desktop" ? (
-                  <WavePlayerPlaylist />
-                ) : (
-                  <PlaylistSkeleton />
-                )}
+                {playerReady ? <WavePlayerPlaylist /> : <PlaylistSkeleton />}
               </div>
             )}
           </aside>
@@ -425,9 +419,10 @@ function Sections({
  * arriving mini player or bar fades in. The media query hides the leaving
  * one first, so the two don't morph into each other.
  */
-function useLayout() {
-  const current = useSyncExternalStore(subscribeLayout, readLayout, () => null);
-  return { current, deferred: useDeferredValue(current) };
+function useLayout(): Layout | null {
+  return useDeferredValue(
+    useSyncExternalStore(subscribeLayout, readLayout, () => null)
+  );
 }
 
 function subscribeLayout(onChange: () => void) {
