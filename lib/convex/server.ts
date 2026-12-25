@@ -2,7 +2,7 @@ import "server-only";
 
 import { auth } from "@clerk/nextjs/server";
 import { ConvexHttpClient } from "convex/browser";
-import { fetchMutation, fetchQuery } from "convex/nextjs";
+import { fetchMutation } from "convex/nextjs";
 import {
   getFunctionName,
   type FunctionArgs,
@@ -25,17 +25,15 @@ export async function requireConvexAdmin(): Promise<void> {
     redirect(signIn.route);
   }
 
-  let access = await fetchMutation(api.users.ensureCurrent, {}, { token });
-
-  if (access.role !== "admin") {
-    access = await fetchMutation(api.users.claimConfiguredAdmin, {}, { token });
-  }
+  const access = await fetchMutation(
+    api.users.resolveAdminAccess,
+    {},
+    { token }
+  );
 
   if (access.role !== "admin") {
     redirect("/auth/unauthorized");
   }
-
-  await fetchQuery(api.users.adminAuthorization, {}, { token });
 }
 
 const PUBLIC_QUERY_DEADLINE_MS = 1_000;
