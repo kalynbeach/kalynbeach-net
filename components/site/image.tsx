@@ -1,3 +1,5 @@
+"use client";
+
 import NextImage, { type StaticImageData } from "next/image";
 
 /**
@@ -17,9 +19,10 @@ import NextImage, { type StaticImageData } from "next/image";
  * `hero` marks the page's lead image, above the fold, on one image per page
  * at most. It loads eagerly at high fetch priority; every other image loads
  * lazily. The two move together because high priority alone keeps Next's
- * lazy default. React's server renderer already hoists a head preload for any
- * image that isn't lazy, at the image's fetch priority, so the component never
- * sets Next's `preload`.
+ * lazy default. React skips automatic preloads inside <picture>. Rendering
+ * the link in a Client Component keeps it in the document and out of the
+ * server component prefetch, which would download the photo on other pages.
+ * https://react.dev/reference/react-dom/components/img#controlling-image-preloading-during-server-rendering
  *
  * Typeset skips the image because of its data-slot, so the hairline here
  * repeats typeset's media rule.
@@ -33,7 +36,7 @@ export function Image({
   alt: string;
   hero?: boolean;
 }) {
-  return (
+  const image = (
     <NextImage
       data-slot="image"
       src={src}
@@ -45,5 +48,15 @@ export function Image({
       fetchPriority={hero ? "high" : undefined}
       className="outline-border block h-auto w-full outline -outline-offset-1"
     />
+  );
+  if (!hero) return image;
+
+  return (
+    <>
+      <link rel="preload" as="image" href={src.src} fetchPriority="high" />
+      <picture data-slot="hero" className="block">
+        {image}
+      </picture>
+    </>
   );
 }
