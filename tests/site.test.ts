@@ -9,6 +9,8 @@ import { Image } from "@/components/site/image";
 import nextConfig from "@/next.config";
 import { config as proxyConfig } from "@/proxy";
 
+vi.mock("server-only", () => ({}));
+
 // Vitest has no MDX transform. The route files only pass these through.
 vi.mock("@/content/about.mdx", () => ({
   default: () => null,

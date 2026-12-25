@@ -14,25 +14,21 @@ type StoredLook = NonNullable<PublicTrack["look"]>;
 /** Module scope, so the request never changes and the subscription never restarts. */
 const TRACKS = { tracks: { query: api.tracks.list, args: {} } };
 
-/**
- * tracks.list for the site's one WavePlayerProvider, live:
- *
- *   // components/site/shell.tsx
- *   const tracks = useLiveTracks(seed?.tracks);
- *   <WavePlayerProvider tracks={tracks ?? NO_TRACKS}>
- *
- * null until the first list arrives, so the shell can draw the player's
- * skeleton instead of an empty player. `seed` is the root layout's read,
- * undefined until it streams in. The subscription's answers
- * replace it, so an open tab follows the admin's uploads, replacements, and
- * removals without a reload. A query still subscribing, reconnecting, or
- * failing is no news: useQueries returns a failure as a value, and the hook
- * keeps the last list it had, so the player never falls back to an older one.
- */
-export function useLiveTracks(
-  seed: readonly PublicTrack[] | undefined
-): readonly WavePlayerTrack[] | null {
-  const result: PublicTrack[] | Error | undefined = useQueries(TRACKS).tracks;
+const SKIP = {};
+
+export function useLiveTracks({
+  full,
+  seed,
+}: {
+  full: boolean;
+  seed: readonly PublicTrack[] | undefined;
+}): readonly WavePlayerTrack[] | null {
+  const [subscribed, setSubscribed] = useState(full);
+  if (full && !subscribed) setSubscribed(true);
+
+  const result: PublicTrack[] | Error | undefined = useQueries(
+    subscribed ? TRACKS : SKIP
+  ).tracks;
   const [held, setHeld] = useState<SettledTracks | null>(null);
   const rows = news(
     Array.isArray(result) ? result : undefined,

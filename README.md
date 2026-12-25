@@ -22,7 +22,9 @@ This site uses my `Kevelle` design system, which I'm building in my kkb monorepo
 
 Each public page's copy lives in an MDX file in `content/`. The file's `metadata` export sets the page title and lede, and `mdx-components.tsx` sets every page in Kevelle's typeset styles.
 
-Tracks are audio files in Convex storage. A look is a saved setting for the waveform. On each request, the root layout reads the track list and the live look from Convex, in a `<Suspense>` boundary of their own, so no page waits on them. The page's HTML goes out first, and the two reads stream in behind it within 1 second. Until the track list arrives, Sound shows a skeleton of the player. In the browser, the shell then subscribes to both, so an open page picks up every upload and look change from the dashboard.
+Tracks are audio files in Convex storage. A look is a saved setting for the waveform. The root layout reads the live look from Convex on every request. Only Sound reads the track list. Each read streams in behind its own `<Suspense>` boundary with a one-second deadline. Sound shows a skeleton until the first list arrives. The client router can reuse Sound's response for five minutes on return visits.
+
+The shell subscribes to the live look immediately and to tracks when the full player first opens. Neither subscription waits for the server read. Both stay live as the visitor moves between pages, so the mini player follows playback and picks up edits from the dashboard.
 
 Clerk signs people in, and Convex gives them roles. Everyone starts as a guest, and the site makes one configured account, mine, the admin. `proxy.ts` reads only the Clerk session, so it can't see roles. `app/(admin)/layout.tsx` and every admin Convex function check for the admin role. A signed-in guest who opens an admin page gets a 200 and an in-page redirect to `/auth/unauthorized`.
 

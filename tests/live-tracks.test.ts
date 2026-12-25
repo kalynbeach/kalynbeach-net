@@ -143,7 +143,7 @@ describe("settleTracks keeps objects while their content holds", () => {
 describe("news", () => {
   const seed = "seed";
 
-  it("takes the layout's read until the subscription answers", () => {
+  it("takes the server read until the subscription answers", () => {
     expect(news(undefined, undefined, false)).toBeUndefined();
     expect(news(undefined, seed, false)).toBe("seed");
   });
@@ -151,6 +151,14 @@ describe("news", () => {
   it("takes the subscription's answer over the seed", () => {
     expect(news("answer", seed, false)).toBe("answer");
     expect(news("answer", seed, true)).toBe("answer");
+  });
+
+  it("accepts a cleared look and an empty playlist as answers", () => {
+    const empty: PublicTrack[] = [];
+    expect(news(null, circle, false)).toBeNull();
+    expect(news(undefined, null, false)).toBeNull();
+    expect(news(empty, [row(1, circle)], false)).toBe(empty);
+    expect(news(undefined, empty, false)).toBe(empty);
   });
 
   it("never lets a seed replace what the hook already holds", () => {
