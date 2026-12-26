@@ -24,7 +24,7 @@ Launch is ready when it prints a green doctor table and the `VERIFY_*` variables
 2. Starts `bunx convex dev` on a fresh anonymous local backend (`CONVEX_AGENT_MODE=anonymous`). Its data lives in `.convex/local/default`, and Convex writes its URL to `.env.local`. Nothing reaches a cloud deployment.
 3. Sets `CLERK_JWT_ISSUER_DOMAIN` on that backend, then seeds it with `migrations:seedPreview`: two tracks, `preview_tone_a` and `preview_tone_b`, 8 seconds each, with their looks.
 4. Starts `bun run dev` with Kalyn's Clerk test keys in its process environment. It takes `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY` from the shell if set, or else reads those two lines from the main checkout's `.env.local` (override the file with `VERIFY_CLERK_ENV_FILE`). They go only into `next dev`'s environment, along with this run's `NEXT_PUBLIC_CONVEX_URL`, and are written nowhere.
-5. Compiles the mapped routes, then runs `verify doctor`. Any failure or interrupt before that passes tears the partial instance down.
+5. Runs `verify doctor` with extra time for the first compile. Next compiles other pages on first visit. Before timing a warm navigation, visit the destination once. Any failure or interrupt during launch tears the partial instance down.
 
 Ports start at 3100 (web) and 3210 (Convex) and move up past busy ones, so instances in different checkouts run side by side. One checkout holds one instance.
 

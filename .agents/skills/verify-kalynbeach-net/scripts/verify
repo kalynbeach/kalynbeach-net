@@ -104,7 +104,7 @@ wait_for() {
   echo "  ready: $what"
 }
 
-http_status() { curl -s -o /dev/null -w '%{http_code}' --max-time "${2:-120}" "$1" || true; }
+http_status() { curl -s -o /dev/null -w '%{http_code}' --max-time "$2" "$1" || true; }
 
 browser() {
   # Only the shipped config and flags decide where the session runs, so an
@@ -237,13 +237,7 @@ cmd_launch() {
   write_run_env "$run_id" "$mode"
 
   wait_for "next dev on $WEB_PORT" 180 grep -q "Ready in" "$RUN_DIR/logs/next.log" || fail next.log
-  # The first request to each route compiles it. Warm the ones the map drives.
-  local path
-  for path in / /about /sound /software /login /dashboard; do
-    http_status "http://localhost:$WEB_PORT$path" 300 >/dev/null
-  done
-  echo "  ready: routes compiled"
-  cmd_doctor || fail next.log
+  cmd_doctor 300 || fail next.log
   trap - EXIT INT TERM
   cmd_env
 }
@@ -285,7 +279,7 @@ cmd_env() {
 
 cmd_doctor() {
   load_run || die "no active instance. Run \`verify launch\`."
-  local failed=0
+  local failed=0 page_timeout=${1:-60}
   check() {
     if [ "$2" = ok ]; then printf '  ok    %s\n' "$1"; else
       printf '  FAIL  %s (%s)\n' "$1" "$2"
@@ -316,13 +310,13 @@ cmd_doctor() {
   check "tracks:list returns the seeded tracks" "$(echo "$tracks" | grep -q preview_tone_a && echo ok || echo "got: ${tracks:-nothing}")"
 
   local base="http://localhost:$WEB_PORT"
-  check "GET / is 200" "$(s=$(http_status "$base/" 60); [ "$s" = 200 ] && echo ok || echo "$s")"
+  check "GET / is 200" "$(s=$(http_status "$base/" "$page_timeout"); [ "$s" = 200 ] && echo ok || echo "$s")"
   local gate
-  gate=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 60 "$base/dashboard" || true)
+  gate=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' --max-time "$page_timeout" "$base/dashboard" || true)
   check "GET /dashboard signed out is 307 to /login" "$([ "$gate" = "307 $base/login" ] && echo ok || echo "$gate")"
   local software expected=200
   [ "$MODE" = published-only ] && expected=404
-  software=$(http_status "$base/software" 60)
+  software=$(http_status "$base/software" "$page_timeout")
   check "GET /software is $expected in mode $MODE" "$([ "$software" = "$expected" ] && echo ok || echo "$software")"
   load_clerk_keys
   check "Clerk key is a test key" "$([[ $NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY == pk_test_* ]] && echo ok || echo "not pk_test_")"
