@@ -42,7 +42,6 @@ EOF
 }
 
 port_free() { ! lsof -nP -iTCP:"$1" -sTCP:LISTEN -t >/dev/null 2>&1; }
-port_listening() { ! port_free "$1"; }
 
 # The first free port at or above $1, stepping by $2, whose next port is free too when $2 is 2.
 pick_port() {
@@ -93,13 +92,15 @@ clerk_issuer() {
 }
 
 wait_for() {
-  local what=$1 seconds=$2
+  local what=$1 deadline=$((SECONDS + $2))
   shift 2
-  local i=0
   until "$@" >/dev/null 2>&1; do
-    i=$((i + 1))
-    [ "$i" -le "$seconds" ] || return 1
-    sleep 1
+    kill -0 "$CONVEX_PGID" 2>/dev/null || return 1
+    if [ -n "$NEXT_PGID" ]; then
+      kill -0 "$NEXT_PGID" 2>/dev/null || return 1
+    fi
+    [ "$SECONDS" -lt "$deadline" ] || return 1
+    sleep 0.1
   done
   echo "  ready: $what"
 }
@@ -130,6 +131,7 @@ teardown() {
     fi
     kill -TERM -"$group" 2>/dev/null || true
   done
+  sleep 0.1
   local i=0
   while group_ours "${NEXT_PGID:-}" "${NEXT_START:-}" || group_ours "${CONVEX_PGID:-}" "${CONVEX_START:-}"; do
     i=$((i + 1))
@@ -216,8 +218,8 @@ cmd_launch() {
   CONVEX_START=$(leader_started "$CONVEX_PGID")
   write_run_env "$run_id" "$mode"
 
-  wait_for "convex backend on $CONVEX_PORT" 120 port_listening "$CONVEX_PORT" || fail convex.log
-  # auth.config.ts reads this. The first push fails without it, and convex dev retries.
+  wait_for "convex backend on $CONVEX_PORT" 120 grep -Fq "npx convex env set CLERK_JWT_ISSUER_DOMAIN" "$RUN_DIR/logs/convex.log" || fail convex.log
+  grep -Fxq "NEXT_PUBLIC_CONVEX_URL=http://127.0.0.1:$CONVEX_PORT" "$ENV_LOCAL" || fail convex.log
   bunx convex env set CLERK_JWT_ISSUER_DOMAIN "$(clerk_issuer)" >>"$RUN_DIR/logs/convex.log" 2>&1 || fail convex.log
   wait_for "convex functions pushed" 120 grep -q "Convex functions ready" "$RUN_DIR/logs/convex.log" || fail convex.log
   bunx convex run migrations:seedPreview >"$RUN_DIR/logs/seed.json" 2>>"$RUN_DIR/logs/convex.log" || fail convex.log
