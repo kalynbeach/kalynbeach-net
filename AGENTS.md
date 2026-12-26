@@ -71,6 +71,7 @@ Run `bun run build` too when a change touches routes, config, or the build. It d
 
 ## Tooling notes
 
+- For a build, test run, or browser script, use the command's exit status. If the tool returns a running session, resume that session. For a job you backgrounded in the same shell, use `wait "$pid"`. Polling a log for a completion line delays the result and can hang if the job exits without writing it. For a running `verify` instance, check readiness with `verify doctor`.
 - Oxlint is the only linter and Oxfmt is the only formatter. The rules live in `.oxlintrc.json`.
 - The Convex lint rules run without type information. They recognize literal `query` and `mutation` registrars, `ctx.db` calls, and inline query chains. Code that passes them can still break a rule, so read Convex code against the rules in `.oxlintrc.json`.
 - Oxlint's `correctness` rules and the `anti-slop` rules report errors, so a `debugger` statement or a chained type assertion fails `bun run lint`. Five `jsx-a11y` rules stay warnings. Three of them fire on installed Kevelle files in `components/ui/`. The other hits are deliberate site code, such as the `autoFocus` on the looks editor's Delete confirm and the MDX link that gets its text from props.
