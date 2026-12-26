@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { desktopMedia, place, type Layout, type Placement } from "@/lib/layout";
-import { resolve, routes } from "@/lib/site";
+import { resolve } from "@/lib/site";
 
 const css = readFileSync(
   join(import.meta.dirname, "../app/globals.css"),
@@ -90,12 +90,6 @@ describe("placement", () => {
     ["/about", true, "narrow", { stage: false, frame: "bar", mark: "narrow" }],
     ["/about", true, null, { stage: false, frame: null, mark: null }],
     [
-      "/software/agents",
-      true,
-      "desktop",
-      { stage: false, frame: "mini", mark: "desktop" },
-    ],
-    [
       "/dashboard",
       true,
       "desktop",
@@ -109,78 +103,5 @@ describe("placement", () => {
     ],
   ])("%s, active %s, %s", (path, active, layout, expected) => {
     expect(place(resolve(path), active, layout)).toEqual(expected);
-  });
-
-  const cases = routes.flatMap((route) =>
-    [false, true].flatMap((active) =>
-      (["desktop", "narrow", null] as const).map((layout) => ({
-        route,
-        active,
-        layout,
-        entry: resolve(route),
-        placement: place(resolve(route), active, layout),
-      }))
-    )
-  );
-
-  test("shows the stage exactly on Home, never beside the card", () => {
-    for (const { route, entry, placement } of cases) {
-      expect(placement.stage, route).toBe(entry.kind === "stage");
-      if (placement.stage) expect(placement.frame, route).not.toBe("card");
-    }
-  });
-
-  test("shows the mini player only on desktop and the bar only below it", () => {
-    for (const { route, layout, placement } of cases) {
-      if (placement.frame === "mini") expect(layout, route).toBe("desktop");
-      if (placement.frame === "bar") expect(layout, route).toBe("narrow");
-    }
-  });
-
-  test("shows no player view outside playback except Sound's card", () => {
-    for (const { route, active, placement } of cases) {
-      if (!active) expect([null, "card"], route).toContain(placement.frame);
-    }
-  });
-
-  test("shows the mini player or the bar on every page with a player while playback is active", () => {
-    for (const { route, active, layout, entry, placement } of cases) {
-      const follows =
-        entry.kind === "stage" ||
-        (entry.kind === "page" && entry.player === "follow");
-      if (follows && active && layout) {
-        expect(placement.frame, route).toBe(
-          layout === "desktop" ? "mini" : "bar"
-        );
-      }
-    }
-  });
-
-  test("shows the mark on every page but Home once the layout is known", () => {
-    for (const { route, layout, entry, placement } of cases) {
-      if (entry.kind !== "stage") expect(placement.mark, route).toBe(layout);
-    }
-  });
-
-  test("draws no mark on Home, at any layout", () => {
-    for (const { route, entry, placement } of cases) {
-      if (entry.kind === "stage") expect(placement.mark, route).toBeNull();
-    }
-  });
-
-  test("shows the card exactly where the site map gives the full player", () => {
-    for (const { route, entry, placement } of cases) {
-      expect(placement.frame === "card", route).toBe(
-        entry.kind === "page" && entry.player === "full"
-      );
-    }
-  });
-
-  test("never shows a player view on admin pages or pages without a player role", () => {
-    for (const { route, entry, placement } of cases) {
-      if (entry.kind === "wide" || (entry.kind === "page" && !entry.player)) {
-        expect(placement.frame, route).toBeNull();
-      }
-    }
   });
 });

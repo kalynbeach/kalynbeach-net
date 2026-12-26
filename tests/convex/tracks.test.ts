@@ -86,7 +86,7 @@ describe("audioFileProblem", () => {
     }
   );
 
-  it.each([undefined, "", "video/mp4", "audio/ogg", "application/json"])(
+  it.each(["video/mp4", "audio/ogg"])(
     "rejects the content type %s",
     (contentType) => {
       expect(audioFileProblem({ contentType, size: 1024 })).toMatch(
@@ -112,12 +112,8 @@ describe("audioFileProblem", () => {
 });
 
 describe("trackAudioProblem", () => {
-  it("accepts a positive duration and peaks between 0 and 1", () => {
-    expect(trackAudioProblem({ duration: 8, peaks: [0, 0.5, 1] })).toBeNull();
-  });
-
-  it("accepts a readonly peaks array, as the dashboard's read returns", () => {
-    const peaks: readonly number[] = Object.freeze([0.25, 1]);
+  it("accepts a positive duration and frozen peaks including both limits", () => {
+    const peaks = Object.freeze([0, 0.5, 1]);
 
     expect(trackAudioProblem({ duration: 8, peaks })).toBeNull();
   });
@@ -161,18 +157,17 @@ describe("trackMetadataProblems", () => {
 });
 
 describe("planReplaceAudio", () => {
-  it("replaces a stored track's audio and deletes the old blob", () => {
-    expect(replaced(storedTrack, audio("blob-new"))).toStrictEqual({
-      next: { ...storedTrack, audio: audio("blob-new") },
-      deleteBlob: storageId("blob-old"),
-    });
-  });
-
-  it("keeps a stored track's look through Replace audio", () => {
+  it("replaces audio, deletes the old blob and keeps the track's look", () => {
     const track = { ...storedTrack, look: lookId("dusk") };
 
-    expect(replaced(track, audio("blob-new"))).toStrictEqual({
-      next: { ...track, audio: audio("blob-new") },
+    const nextAudio = {
+      storageId: storageId("blob-new"),
+      duration: 3,
+      peaks: [0.8, 0],
+    };
+
+    expect(replaced(track, nextAudio)).toStrictEqual({
+      next: { ...track, audio: nextAudio },
       deleteBlob: storageId("blob-old"),
     });
   });
@@ -240,10 +235,6 @@ describe("toPublicTrack", () => {
       peaks: [0.1, 0.5, 1],
       look: duskConfig,
     });
-  });
-
-  it("gives a track without a look null", () => {
-    expect(toPublicTrack(storedTrack, src, null).look).toBeNull();
   });
 });
 

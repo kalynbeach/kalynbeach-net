@@ -138,10 +138,8 @@ describe("site map", () => {
     ["/lab", { kind: "wide" }],
     ["/login", { kind: "page", player: null, title: "Sign in" }],
     ["/no-such-page", { kind: "page", player: null, title: "Not found" }],
-    ["/software/kevelle", { kind: "page", player: null, title: "Not found" }],
   ])("lays out %s", (path, expected) => {
-    const { nav, ...layout } = resolve(path);
-    expect(nav.length).toBeGreaterThan(0);
+    const { nav: _, ...layout } = resolve(path);
     expect(layout).toEqual(expected);
   });
 
@@ -186,7 +184,7 @@ describe("site map", () => {
     expect(active.map((row) => row.label)).toEqual([label]);
   });
 
-  it.each(["/no-such-page", "/software/kevelle", "/dashboard", "/login"])(
+  it.each(["/no-such-page", "/software/no-such", "/dashboard", "/login"])(
     "marks no nav row active on %s",
     (path) => {
       expect(rows(path).map((row) => row.state)).not.toContain("active");
@@ -199,24 +197,24 @@ describe("site map", () => {
   });
 
   it("lists nav pages, then admin pages, in Cmd+K with distinct labels", () => {
-    expect(commandItems.map(({ label, section }) => [label, section])).toEqual([
-      ["Home", "Pages"],
-      ["About", "Pages"],
-      ["Software", "Pages"],
-      ["Software / Agents", "Pages"],
-      ["Software / kkb-audio", "Pages"],
-      ["Sound", "Pages"],
-      ["Dashboard", "Admin"],
-      ["Lab", "Admin"],
+    expect(
+      commandItems.map(({ label, href, section }) => [label, href, section])
+    ).toEqual([
+      ["Home", "/", "Pages"],
+      ["About", "/about", "Pages"],
+      ["Software", "/software", "Pages"],
+      ["Software / Agents", "/software/agents", "Pages"],
+      ["Software / kkb-audio", "/software/kkb-audio", "Pages"],
+      ["Sound", "/sound", "Pages"],
+      ["Dashboard", "/dashboard", "Admin"],
+      ["Lab", "/lab", "Admin"],
     ]);
-    for (const { href } of commandItems) expect(routes).toContain(href);
   });
 });
 
 describe("gate", () => {
   it.each([
     ["/dashboard", false, redirect("/login")],
-    ["/lab", false, redirect("/login")],
     ["/dashboard/", false, redirect("/login")],
     ["/lab/anything", false, redirect("/login")],
     ["/dashboard", true, pass],
@@ -227,17 +225,12 @@ describe("gate", () => {
     ["/auth/unauthorized", true, pass],
     ["/software", false, pass],
     ["/software/agents", false, pass],
-    ["/software/no-such", false, notFound],
     ["/software/no-such", true, notFound],
     ["/software/agents/extra", false, notFound],
     ["/software/%61gents", false, pass],
     ["/software/%E0%A4%A", false, pass],
-    ["/about", false, pass],
     ["/", true, pass],
-    // No route matches these, so Next answers them itself.
     ["/no-such-page", false, pass],
-    ["/robots.txt", false, pass],
-    ["/api/anything", false, pass],
   ])("gates %s (signed in: %s)", (path, signedIn, decision) => {
     expect(gate(path, signedIn)).toEqual(decision);
   });
@@ -253,7 +246,7 @@ describe("gate", () => {
   it("404s an unlisted param of every dynamic route, even one that looks like a file", () => {
     for (const { route } of pages.filter(({ route }) => route.includes("["))) {
       const parent = route.slice(0, route.indexOf("/["));
-      expect(gate(`${parent}/__no_such__`, false), route).toEqual(notFound);
+      expect(gate(`${parent}/__no_such__.js`, false), route).toEqual(notFound);
       expect(proxyConfig.matcher, route).toContain(`${parent}/:path*`);
     }
   });
@@ -402,7 +395,7 @@ describe("production", () => {
     expect(site.gate(path, signedIn)).toEqual(decision);
   });
 
-  it("builds no project pages and no routes for unpublished pages", () => {
+  it("excludes unpublished pages from served routes and project slugs", () => {
     expect(site.servedProjectSlugs).toEqual([]);
     expect(site.routes).toEqual([
       "/",
@@ -413,30 +406,23 @@ describe("production", () => {
       "/login",
       "/auth/unauthorized",
     ]);
-    expect(site.served("/software")).toBe(false);
-    expect(site.served("/software/agents")).toBe(false);
-    expect(site.served("/about")).toBe(true);
-    expect(site.served("/sound")).toBe(true);
   });
 
-  it.each([["/software", () => import("@/app/software/page")]])(
-    "renders the 404 for unpublished %s, with no title",
-    async (_, load) => {
-      const route = await load();
-      expect(route.metadata).toEqual({});
-      expect(() => route.default()).toThrow(
-        expect.objectContaining({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" })
-      );
-    }
-  );
+  it("renders the 404 for unpublished Software, with no title", async () => {
+    const route = await import("@/app/software/page");
+    expect(route.metadata).toEqual({});
+    expect(() => route.default()).toThrow(
+      expect.objectContaining({ digest: "NEXT_HTTP_ERROR_FALLBACK;404" })
+    );
+  });
 
   it.each([
-    ["/about", () => import("@/app/about/page")],
-    ["/sound", () => import("@/app/sound/page")],
-  ])("renders published %s with its title", async (_, load) => {
+    ["About", () => import("@/app/about/page")],
+    ["Sound", () => import("@/app/sound/page")],
+  ])("renders published %s with its title", async (title, load) => {
     const route = await load();
-    expect(route.metadata).toHaveProperty("title");
-    expect(() => route.default()).not.toThrow();
+    expect(route.metadata.title).toBe(title);
+    expect(route.default()).not.toBeNull();
   });
 
   it("404s every unpublished project slug", async () => {

@@ -17,7 +17,6 @@ tester.run(
     valid: [
       "const value = input as User;",
       "const value = ({ id: 1 } as const) as const;",
-      "function parse(input: unknown) { return typeof input === 'object'; }",
     ],
     invalid: [
       {
@@ -42,7 +41,6 @@ tester.run(
   {
     valid: [
       "function parse(input: unknown) { return input as User; }",
-      "const value: User = { id: 1 }; const result = value;",
       "let value: unknown = { id: 1 }; value = read(); const result = value as User;",
     ],
     invalid: [

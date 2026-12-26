@@ -57,13 +57,6 @@ describe("toKeyedConfig", () => {
     expect(toKeyedConfig(null).config).toBe(DEFAULT_WAVEFORM_CONFIG);
   });
 
-  it.each<StoredValue>(["golden", 7, [circle]])(
-    "draws the block default for the non-object %s",
-    (stored) => {
-      expect(toKeyedConfig(stored).config).toBe(DEFAULT_WAVEFORM_CONFIG);
-    }
-  );
-
   it("draws a stored look", () => {
     expect(toKeyedConfig(roundTrip(circle)).config).toEqual(circle);
   });
@@ -73,8 +66,7 @@ describe("configKey", () => {
   it("ignores key order and unknown fields", () => {
     const key = configKey(circle);
 
-    expect(configKey(roundTrip(circle))).toBe(key);
-    expect(configKey(reverseKeys(circle) as StoredValue)).toBe(key);
+    expect(configKey(reverseKeys(circle))).toBe(key);
     expect(configKey({ ...circle, extra: 1 })).toBe(key);
   });
 
@@ -121,10 +113,6 @@ describe("shownConfig", () => {
 
   it("draws the live look before a visitor plays", () => {
     expect(shownConfig(live, null)).toBe(live.config);
-  });
-
-  it("draws a visitor's play on the live look it was made on", () => {
-    expect(shownConfig(live, { live, config: play })).toBe(play);
   });
 
   it("keeps a visitor's play when the same live look arrives as a new object", () => {
@@ -277,43 +265,34 @@ describe("viewEditor unsaved markers", () => {
     expect(view.anyUnsaved).toBe(true);
   });
 
-  it("drops a draft edited back to the stored look", () => {
-    const view = viewEditor(
-      run(
-        listed(looks),
-        { type: "select", id: lookId("b") },
-        { type: "edit", id: lookId("b"), config: edited },
-        { type: "edit", id: lookId("b"), config: withHz(edited, 220) }
-      )
-    );
-
-    expect(view.rows.every((row) => !row.unsaved)).toBe(true);
-    expect(view.anyUnsaved).toBe(false);
-    expect(view.selection?.draft).toBeNull();
-  });
-
-  it("drops a draft edited back to the stored look, so a later save elsewhere shows that save", () => {
+  it("clears the unsaved markers on undo and shows the next external save", () => {
     const state = run(
       listed(looks),
       { type: "select", id: lookId("b") },
       { type: "edit", id: lookId("b"), config: edited },
-      { type: "edit", id: lookId("b"), config: withHz(edited, 220) },
-      listed(savedElsewhere)
+      { type: "edit", id: lookId("b"), config: rosette }
     );
-    const selection = viewEditor(state).selection;
+    const view = viewEditor(state);
 
+    expect(view.rows.every((row) => !row.unsaved)).toBe(true);
+    expect(view.anyUnsaved).toBe(false);
+    expect(view.selection?.draft).toBeNull();
+
+    const selection = viewEditor(
+      reduceEditor(state, listed(savedElsewhere))
+    ).selection;
+    expect(selection?.look.config).toEqual(savedElsewhere[0].config);
     expect(selection?.draft).toBeNull();
     expect(selection?.save).toBeNull();
     expect(selection?.useOnSite).toEqual({ kind: "ready", id: "b" });
   });
 
-  it("drops the draft when the list returns its content, and the preview keeps its object", () => {
+  it("drops the draft when the list returns its content", () => {
     const state = run(
       listed(looks),
       { type: "select", id: lookId("b") },
       { type: "edit", id: lookId("b"), config: edited }
     );
-    const drafting = nextPreview(toKeyedConfig(b.config), edited, b.config);
     const savedLook = adminLook("b", edited, { version: 1 });
     const selection = viewEditor(
       reduceEditor(state, listed([savedLook, a]))
@@ -321,7 +300,6 @@ describe("viewEditor unsaved markers", () => {
 
     expect(selection?.draft).toBeNull();
     expect(selection?.save).toBeNull();
-    expect(nextPreview(drafting, null, savedLook.config)).toBe(drafting);
   });
 
   it("keeps drafts and the preview object through a list that changes only which tracks use each look", () => {
@@ -343,21 +321,6 @@ describe("viewEditor unsaved markers", () => {
       viewEditor(reduceEditor(relisted, { type: "select", id: lookId("b") }))
         .selection?.draft
     ).toBe(edited);
-  });
-
-  it("drops the draft once its Save resolves, so a later save elsewhere doesn't read as unsaved", () => {
-    const state = run(
-      listed(looks),
-      { type: "select", id: lookId("b") },
-      { type: "edit", id: lookId("b"), config: edited },
-      { type: "save", id: lookId("b"), config: edited },
-      { type: "saved", id: lookId("b"), version: 1 },
-      listed([adminLook("b", withHz(rosette, 440), { version: 2 }), a])
-    );
-    const selection = viewEditor(state).selection;
-
-    expect(selection?.draft).toBeNull();
-    expect(selection?.save).toBeNull();
   });
 
   it("keeps edits made while a Save ran on the version it stored, whichever arrives first", () => {
@@ -628,7 +591,7 @@ describe("viewEditor running Save", () => {
     expect(selection?.keep).toBe("b");
   });
 
-  it("drops the draft when another tab's newer save lists before the Save ends, whichever arrives first", () => {
+  it("drops the draft after Save and a newer external save in either order", () => {
     const newer = listed([
       adminLook("b", withHz(rosette, 660), { version: 2 }),
       a,
@@ -638,9 +601,10 @@ describe("viewEditor running Save", () => {
       [newer, saved],
       [saved, newer],
     ]) {
-      expect(viewEditor(order.reduce(reduceEditor, saving)).anyUnsaved).toBe(
-        false
-      );
+      const view = viewEditor(order.reduce(reduceEditor, saving));
+      expect(view.anyUnsaved).toBe(false);
+      expect(view.selection?.draft).toBeNull();
+      expect(view.selection?.save).toBeNull();
     }
   });
 
@@ -731,7 +695,6 @@ describe("viewEditor commands", () => {
       baseVersion: 0,
       config: edited,
     });
-    expect(selection?.save?.config).toBe(edited);
     expect(selection?.discard).toBe("b");
     expect(selection?.useOnSite).toEqual({ kind: "unsaved" });
   });

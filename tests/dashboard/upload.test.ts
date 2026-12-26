@@ -1,3 +1,4 @@
+import { setImmediate as tick } from "node:timers/promises";
 import { ConvexError } from "convex/values";
 import { describe, expect, it, vi } from "vitest";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -45,8 +46,6 @@ function deferred<T>() {
 
   return { promise, resolve, reject };
 }
-
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("createAudioUpload", () => {
   it("reads, uploads with progress, and creates the track with the read duration and peaks", async () => {
@@ -191,6 +190,7 @@ describe("createAudioUpload", () => {
       await tick();
       upload.send({ type: "start", save: replace });
       await tick();
+      expect(env.discard).not.toHaveBeenCalled();
       upload.send(command);
 
       expect(env.discard).toHaveBeenCalledExactlyOnceWith(blob);
@@ -282,6 +282,7 @@ describe("createAudioUpload", () => {
     await tick();
     upload.send({ type: "start", save: replace });
     await tick();
+    expect(upload.getSnapshot().step).toBe("failed");
     upload.send({ type: "clear" });
 
     expect(env.discard).not.toHaveBeenCalled();
@@ -329,6 +330,7 @@ describe("createAudioUpload", () => {
     upload.send({ type: "clear" });
     await tick();
 
+    expect(vi.mocked(env.put).mock.settledResults[0]?.type).toBe("rejected");
     expect(log).not.toHaveBeenCalled();
     log.mockRestore();
   });

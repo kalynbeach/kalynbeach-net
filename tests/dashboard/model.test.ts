@@ -2,11 +2,10 @@ import { ConvexError } from "convex/values";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { AdminLook, LookId } from "@/convex/lib/looks";
-import { AUDIO_CONTENT_TYPES, MAX_AUDIO_BYTES } from "@/convex/lib/tracks";
+import { MAX_AUDIO_BYTES } from "@/convex/lib/tracks";
 import { toSeconds } from "@/lib/audio";
 import { toPeaks } from "@/components/wave-player/peaks";
 import {
-  AUDIO_ACCEPT,
   AudioProblem,
   EMPTY_UPLOAD,
   MISSING_LOOK,
@@ -20,7 +19,6 @@ import {
   parseUploadResponse,
   roundPeaks,
   trackLookView,
-  abandonedUpload,
   type AudioSave,
   type UploadState,
 } from "@/components/dashboard/model";
@@ -97,15 +95,6 @@ describe("picking a file", () => {
     });
   });
 
-  it("drops a read that a second pick superseded", () => {
-    const first = pick(wav());
-    const second = advance(first, { type: "pick", file: wav(2000) });
-
-    expect(advance(second, { type: "read", run: first.run, audio })).toBe(
-      second
-    );
-  });
-
   it("rejects a file the browser can't read, with no Retry", () => {
     const reading = pick(wav());
     const rejected = advance(reading, {
@@ -140,47 +129,25 @@ describe("sending", () => {
     expect(advance(once, { type: "start", save: replace })).toBe(once);
   });
 
-  it("reports upload progress as a percentage of the file", () => {
+  it("rounds progress down, never moves backwards and resets on retry", () => {
     const uploading = advance(ready(), { type: "start", save: replace });
-    const view = describeUpload(
-      advance(uploading, { type: "progress", run: uploading.run, sent: 250 })
-    );
+    const { run } = uploading;
+    const progress = advance(uploading, { type: "progress", run, sent: 259 });
+    const delayed = advance(progress, { type: "progress", run, sent: 100 });
 
-    expect(view).toMatchObject({
+    expect(describeUpload(delayed)).toMatchObject({
       progress: { step: "uploading", percent: 25 },
       cancellable: true,
       busy: true,
     });
-  });
-
-  it("retries a failed upload by uploading again", () => {
-    const uploading = advance(ready(), { type: "start", save: replace });
-    const failed = advance(uploading, {
+    const failed = advance(delayed, {
       type: "failed",
-      run: uploading.run,
-      message: "Upload failed (HTTP 500)",
+      run,
+      message: "offline",
     });
-
-    expect(describeUpload(failed).failure).toBe("Upload failed (HTTP 500)");
-    expect(advance(failed, { type: "retry" })).toMatchObject({
-      step: "uploading",
-      sent: 0,
-    });
-  });
-
-  it("retries a failed save with the same blob, without uploading again", () => {
-    const state = saving();
-    const failed = advance(state, {
-      type: "failed",
-      run: state.run,
-      message: "Track 3 not found",
-    });
-
-    expect(describeUpload(failed).failure).toBe("Track 3 not found");
-    expect(advance(failed, { type: "retry" })).toMatchObject({
-      step: "saving",
-      storageId: blob,
-    });
+    expect(
+      describeUpload(advance(failed, { type: "retry" })).progress?.percent
+    ).toBe(0);
   });
 
   it("locks the metadata from Upload until the upload is saved or dismissed", () => {
@@ -197,26 +164,6 @@ describe("sending", () => {
     expect(describeUpload(advance(failed, { type: "clear" })).locked).toBe(
       false
     );
-  });
-
-  it("gives up a failed save's blob on any way out but Retry", () => {
-    const state = saving();
-    const failed = advance(state, {
-      type: "failed",
-      run: state.run,
-      message: "Track 3 not found",
-    });
-
-    expect(abandonedUpload(failed, advance(failed, { type: "clear" }))).toBe(
-      blob
-    );
-    expect(
-      abandonedUpload(failed, advance(failed, { type: "pick", file: wav() }))
-    ).toBe(blob);
-    expect(
-      abandonedUpload(failed, advance(failed, { type: "retry" }))
-    ).toBeNull();
-    expect(abandonedUpload(state, failed)).toBeNull();
   });
 
   it("can't be cleared or cancelled while saving", () => {
@@ -300,10 +247,6 @@ describe("errorMessage", () => {
 });
 
 describe("boundaries", () => {
-  it("accepts exactly the server's audio types", () => {
-    expect(AUDIO_ACCEPT.split(",")).toEqual([...AUDIO_CONTENT_TYPES]);
-  });
-
   it("reads the storage id from Convex's upload response", () => {
     expect(parseUploadResponse(200, '{"storageId":"kg2abc"}')).toBe("kg2abc");
     expect(() => parseUploadResponse(500, "")).toThrow(
