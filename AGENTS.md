@@ -4,6 +4,12 @@ kalynbeach-net is Kalyn Beach's personal website, [kalynbeach.net](https://www.k
 
 Issues live in GitHub Issues on `kalynbeach/kalynbeach-net`. Use the `gh` CLI for them.
 
+## Sharing a machine
+
+- Give each agent a distinct question. Share the failing command, revision and evidence so another agent can pick up where the last one stopped. If a provider reports a usage limit, save the remaining work and avoid retry loops. When only human review remains, report the result and stop unless Kalyn asked for monitoring.
+- During edits, run the affected tests by path. When other agents are active on a machine with more than five cores, use `bun run test run --maxWorkers=4` for the full suite. Keep all pre-commit checks.
+- Stagger builds and verification launches across worktrees. Run timing comparisons one at a time, alternating the baseline and candidate. Reuse your own healthy verification instance for journeys in the same mode, then stop it.
+
 ## Copy
 
 Kalyn writes all site copy. Page copy lives in `content/*.mdx`, and each file's `metadata` export holds its page's title and lede. When a change needs copy, move Kalyn's text as it is, or add text marked as a placeholder for him to replace.
