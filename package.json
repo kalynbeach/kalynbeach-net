@@ -10,7 +10,7 @@
     "test": "vitest",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
-    "typecheck": "tsc --noEmit --incremental false",
+    "typecheck": "tsc --noEmit --checkers 1",
     "predev": "bun scripts/kevelle-fonts.ts",
     "prebuild": "bun scripts/kevelle-fonts.ts"
   },
