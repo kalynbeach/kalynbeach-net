@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "check": "bun run --parallel --no-exit-on-error lint format:check typecheck 'bun run typecheck --project convex/tsconfig.json' 'bun run test run --maxWorkers=4'",
     "lint": "oxlint .",
     "test": "vitest",
     "format": "oxfmt",

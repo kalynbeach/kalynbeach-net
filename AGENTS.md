@@ -53,7 +53,7 @@ Production serves only published pages and drops every `<Draft>` block. Vercel p
 
 ## Checks
 
-Run these before you commit. Every one must pass. The `CI` workflow, `.github/workflows/ci.yml`, runs the same checks on every PR and every push to `main`.
+Run `bun run check` before you commit. It runs all five checks in parallel with up to four concurrent Vitest workers. Every check must pass. On a busy machine, run the commands below one at a time. The `CI` workflow, `.github/workflows/ci.yml`, runs the same checks on every PR and every push to `main`.
 
 ```sh
 bun run lint
