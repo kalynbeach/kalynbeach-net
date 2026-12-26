@@ -60,35 +60,25 @@ describe("fetchPublicQuery", () => {
   it("returns the fallback and logs when Convex fails", async () => {
     convexFetch.mockRejectedValueOnce(new TypeError("fetch failed"));
 
-    await expect(fetchPublicQuery(api.tracks.list, {}, [])).resolves.toEqual(
-      []
-    );
+    await expect(
+      fetchPublicQuery(api.looks.live, {}, null)
+    ).resolves.toBeNull();
     expect(console.error).toHaveBeenCalledOnce();
   });
 
-  it("returns the fallback once Convex has not answered in 1 s", async () => {
+  it("aborts the request and returns the fallback at 1 s", async () => {
     convexFetch.mockImplementationOnce(hang);
 
     const result = fetchPublicQuery(api.tracks.list, {}, []);
 
     await vi.advanceTimersByTimeAsync(999);
+    const signal = convexFetch.mock.calls[0]?.[1]?.signal;
+
+    expect(signal?.aborted).toBe(false);
     expect(console.error).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     await expect(result).resolves.toEqual([]);
     expect(console.error).toHaveBeenCalledOnce();
-  });
-
-  it("aborts the request to Convex at the deadline", async () => {
-    convexFetch.mockImplementationOnce(hang);
-
-    const result = fetchPublicQuery(api.tracks.list, {}, []);
-
-    await vi.advanceTimersByTimeAsync(0);
-    const signal = convexFetch.mock.calls[0]?.[1]?.signal;
-
-    expect(signal?.aborted).toBe(false);
-    await vi.advanceTimersByTimeAsync(1_000);
-    await result;
     expect(signal?.aborted).toBe(true);
   });
 

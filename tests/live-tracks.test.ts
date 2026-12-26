@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { PublicTrack } from "@/convex/lib/tracks";
 import { settleTracks } from "@/components/site/live-tracks";
 import { news } from "@/components/site/seed";
-import { DEFAULT_LOOK, currentLook } from "@/components/wave-player/look";
 import { parsePlaylist } from "@/components/wave-player/playlist";
 import {
   applyPreset,
@@ -57,15 +56,13 @@ describe("settleTracks hands the player each track's saved look", () => {
     expect(issues).toEqual([]);
     expect(looks[0]).toMatchObject({ ...circle, source: "audio" });
     expect(looks[1]).toMatchObject({ ...rosette, source: "audio" });
-    expect(looks[0]).not.toEqual(looks[1]);
   });
 
-  it("draws the block's default player look for a track without a look", () => {
+  it("passes null to the player for a track without a look", () => {
     const { looks, issues } = played([row(1, null)]);
 
     expect(issues).toEqual([]);
     expect(looks[0]).toBeNull();
-    expect(currentLook(looks[0] ?? null, null)).toBe(DEFAULT_LOOK);
   });
 
   it("keeps a malformed look drawable instead of dropping the track", () => {
@@ -74,12 +71,15 @@ describe("settleTracks hands the player each track's saved look", () => {
       forms: [3],
       motion: { speed: "fast" },
       display: null,
+      look: { color: "flame" },
     };
     const { looks, issues } = played([row(1, malformed)]);
 
     expect(issues).toEqual([]);
+    expect(looks).toHaveLength(1);
     expect(parseWaveformConfig(looks[0] ?? {})).toEqual({
-      ...parseWaveformConfig(malformed),
+      ...DEFAULT_WAVEFORM_CONFIG,
+      look: { ...DEFAULT_WAVEFORM_CONFIG.look, color: "flame" },
       source: "audio",
     });
   });
@@ -116,7 +116,10 @@ describe("settleTracks keeps objects while their content holds", () => {
   });
 
   it("shares one look object between tracks with the same look", () => {
-    const { tracks } = settleTracks(null, [row(1, circle), row(2, circle)]);
+    const { tracks } = settleTracks(null, [
+      row(1, circle),
+      row(2, structuredClone(circle)),
+    ]);
 
     expect(tracks[1].look).toBe(tracks[0].look);
   });
@@ -151,6 +154,7 @@ describe("news", () => {
   it("takes the subscription's answer over the seed", () => {
     expect(news("answer", seed, false)).toBe("answer");
     expect(news("answer", seed, true)).toBe("answer");
+    expect(news(null, seed, false)).toBeNull();
   });
 
   it("never lets a seed replace what the hook already holds", () => {

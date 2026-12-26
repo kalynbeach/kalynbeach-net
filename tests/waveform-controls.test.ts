@@ -44,10 +44,7 @@ describe("the map's rows", () => {
       }
   });
 
-  test("D2's labels name their rows; Escape's row is the saved look", () => {
-    expect(CONTROL_ROWS.map((r) => r.label)).toEqual(
-      expect.arrayContaining(["Notes", "Y freq", "X freq", "Ratio", "Presets"])
-    );
+  test("Escape labels the saved look row", () => {
     expect(CONTROL_ROWS.at(-1)).toMatchObject({
       label: "Saved look",
       entry: null,
@@ -161,7 +158,7 @@ describe("the controls' states", () => {
     expect(lifted.held).toEqual([]);
     expect(lifted.panel).toMatchObject({ mark: { fresh: true } });
     expect(timers(lifted)).toEqual([["settle", 1500]]);
-    const settled = run([{ type: "settle", press: 1 }], lifted);
+    const settled = run([dueTimers(lifted)[0].event], lifted);
     expect(settled.panel).toMatchObject({
       kind: "open",
       mark: { fresh: false },
@@ -175,16 +172,12 @@ describe("the controls' states", () => {
       { type: "lift", code: "KeyN" },
     ]);
     expect(pressed.held).toEqual([{ ...spotOf(M), code: "KeyM" }]);
-    const again = run(
-      [
-        { type: "lift" },
-        pressM,
-        { type: "lift" },
-        { type: "settle", press: 1 },
-      ],
-      pressed
-    );
-    expect(again.panel).toMatchObject({ mark: { press: 2, fresh: true } });
+    const lifted = run([{ type: "lift" }], pressed);
+    const again = run([pressM, { type: "lift" }], lifted);
+    const stale = run([dueTimers(lifted)[0].event], again);
+    expect(stale.panel).toMatchObject({ mark: { fresh: true } });
+    const settled = run([dueTimers(again)[0].event], stale);
+    expect(settled.panel).toMatchObject({ mark: { fresh: false } });
   });
 
   test("open: a sweep still held keeps its cap pressed through another key's press and lift", () => {

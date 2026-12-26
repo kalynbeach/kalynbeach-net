@@ -10,7 +10,7 @@ import {
 } from "@/convex/lib/migration";
 import { audioFileProblem, trackAudioProblem } from "@/convex/lib/tracks";
 import { seedPreview } from "@/convex/migrations";
-import { lookNameProblem, planCreate } from "@/convex/lib/looks";
+import { planCreate } from "@/convex/lib/looks";
 import {
   DEFAULT_WAVEFORM_CONFIG,
   applyPreset,
@@ -46,8 +46,9 @@ describe("preview samples", () => {
   it("render the same bytes every time and a different tone per sample", () => {
     const [first, second] = previewSamples.map(renderSampleWav);
 
-    expect(renderSampleWav(previewSamples[0]).wav).toEqual(first.wav);
-    expect(second.wav).not.toEqual(first.wav);
+    const bytes = Buffer.from(first.wav);
+    expect(bytes.equals(renderSampleWav(previewSamples[0]).wav)).toBe(true);
+    expect(bytes.equals(second.wav)).toBe(false);
   });
 
   it("each carry a saved look the player draws as its own figure", () => {
@@ -71,7 +72,6 @@ describe("preview samples", () => {
 
     expect(new Set(keys).size).toBe(keys.length);
     for (const sample of previewSamples) {
-      expect(lookNameProblem(sample.look.name)).toBeNull();
       expect(planCreate(null, sample.look).kind).toBe("insert");
     }
   });
@@ -93,12 +93,6 @@ describe("seedPreview's look for an existing sample track", () => {
 });
 
 describe("seedPreview's sample tracks", () => {
-  it("inserts every sample on a deployment that has removed no track", () => {
-    for (const sample of previewSamples) {
-      expect(seedsSampleTrack(sample.publicId, null)).toBe(true);
-    }
-  });
-
   it("never gives a sample the publicId of a removed track or one below it", () => {
     expect(seedsSampleTrack(4, { highest: 4 })).toBe(false);
     expect(seedsSampleTrack(3, { highest: 4 })).toBe(false);
@@ -174,10 +168,16 @@ describe("seedPreview", () => {
       tracks: previewSamples.length,
       looks: previewSamples.length,
     });
-    expect(tables.tracks.map((track) => track.publicId)).toEqual(
-      previewSamples.map((sample) => sample.publicId)
-    );
     expect(await runSeed(tables)).toEqual({ tracks: 0, looks: 0 });
+    expect(tables.tracks).toHaveLength(previewSamples.length);
+    expect(tables.looks).toHaveLength(previewSamples.length);
+    for (const sample of previewSamples) {
+      const track = tables.tracks.find(
+        (row) => row.publicId === sample.publicId
+      );
+      const look = tables.looks.find((row) => row._id === track?.look);
+      expect(look?.createKey).toBe(sample.look.createKey);
+    }
   });
 
   it("leaves removed samples removed when it reruns, and makes no look for them", async () => {

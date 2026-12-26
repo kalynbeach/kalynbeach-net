@@ -14,7 +14,6 @@ import {
   planSave,
   planSetLive,
   refuse,
-  removeProblem,
   toAdminLook,
   type Look,
   type LookConfig,
@@ -228,15 +227,6 @@ describe("planRename", () => {
       kind: "refuse",
       code: "name",
     });
-  });
-});
-
-describe("removeProblem", () => {
-  it("names live before used, and nothing for a look nothing uses", () => {
-    expect(removeProblem({ live: true, usedBy: [lowTide] })).toBe("live");
-    expect(removeProblem({ live: true, usedBy: [] })).toBe("live");
-    expect(removeProblem({ live: false, usedBy: [lowTide] })).toBe("used");
-    expect(removeProblem({ live: false, usedBy: [] })).toBeNull();
   });
 });
 
