@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   experimental: {
     agentUpgrade: "security",
+    cpus: 1,
   },
   // "Open image in new tab" shows optimizer images, such as screenshot.tsx's,
   // instead of downloading them. The attachment default guards SVGs, which
